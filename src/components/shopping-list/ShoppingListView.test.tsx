@@ -243,9 +243,11 @@ describe("ShoppingListView", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Bought (1)")).toBeInTheDocument();
 		});
-		expect(
-			screen.getByRole("checkbox", { name: "milk x 2" }),
-		).not.toBeVisible();
+		await waitFor(() => {
+			expect(
+				screen.getByRole("checkbox", { name: "milk x 2" }),
+			).not.toBeVisible();
+		});
 		fireEvent.click(screen.getByText("Bought (1)"));
 		expect(screen.getByRole("checkbox", { name: "milk x 2" })).toBeChecked();
 
@@ -367,7 +369,9 @@ describe("ShoppingListView", () => {
 		fireEvent.click(screen.getByRole("checkbox", { name: "milk" }));
 
 		const bought = await screen.findByText("Bought (1)");
-		expect(screen.getByRole("checkbox", { name: "milk" })).not.toBeVisible();
+		await waitFor(() => {
+			expect(screen.getByRole("checkbox", { name: "milk" })).not.toBeVisible();
+		});
 		expect(screen.getByRole("checkbox", { name: "tea" })).toBeVisible();
 
 		fireEvent.click(bought);

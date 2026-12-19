@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/lib/components/button";
 import { Input } from "@/lib/components/input";
 import {
+	REDUCED_MOTION_MEDIA_QUERY,
 	SHOPPING_INPUT_HISTORY_KEY,
 	SHOPPING_LIST_LABELS,
+	SHOPPING_ROW_MOTION_MS,
 } from "@/lib/constants";
 import {
 	moveShoppingItem,
 	reorderShoppingSection,
+	shoppingItemKey,
 	splitShoppingText,
 	type ShoppingItem,
 } from "@/lib/shoppingList";
@@ -79,13 +82,44 @@ export function ShoppingListView() {
 	const [draggingId, setDraggingId] = useState<string | null>(null);
 	const [dropTargetId, setDropTargetId] = useState<string | null>(null);
 	const [previewItems, setPreviewItems] = useState<ShoppingItem[] | null>(null);
+	const [leavingKeys, setLeavingKeys] = useState<string[]>([]);
 	const dragId = useRef<string | null>(null);
 	const dragOverId = useRef<string | null>(null);
 	const previewRef = useRef<ShoppingItem[] | null>(null);
+	const leaveTimers = useRef<number[]>([]);
 
 	const listItems = previewItems ?? items;
-	const unfinished = listItems.filter((item) => !item.checked);
-	const bought = listItems.filter((item) => item.checked);
+	const unfinished = listItems.filter(
+		(item) => !item.checked || leavingKeys.includes(shoppingItemKey(item.name)),
+	);
+	const bought = listItems.filter(
+		(item) => item.checked && !leavingKeys.includes(shoppingItemKey(item.name)),
+	);
+
+	useEffect(() => {
+		return () => {
+			leaveTimers.current.forEach((timer) => {
+				window.clearTimeout(timer);
+			});
+		};
+	}, []);
+
+	const startLeaving = (name: string) => {
+		const key = shoppingItemKey(name);
+		const motionMs = window.matchMedia(REDUCED_MOTION_MEDIA_QUERY).matches
+			? 0
+			: SHOPPING_ROW_MOTION_MS;
+		setLeavingKeys((keys) => (keys.includes(key) ? keys : [...keys, key]));
+		const timer = window.setTimeout(() => {
+			setLeavingKeys((keys) => keys.filter((entry) => entry !== key));
+		}, motionMs);
+		leaveTimers.current = [...leaveTimers.current, timer];
+	};
+
+	const stopLeaving = (name: string) => {
+		const key = shoppingItemKey(name);
+		setLeavingKeys((keys) => keys.filter((entry) => entry !== key));
+	};
 
 	const openPhoneInput = () => {
 		setPhoneInputOpen(true);
@@ -149,15 +183,21 @@ export function ShoppingListView() {
 		<ul className="space-y-2">
 			{sectionItems.map((item, index) => (
 				<ShoppingListRow
-					key={item.id}
+					key={shoppingItemKey(item.name)}
 					item={item}
 					index={index}
 					narrow={narrow}
 					isDragging={draggingId === item.id}
 					isDropTarget={dropTargetId === item.id && draggingId !== item.id}
-					onCheckedChange={(checked) =>
-						void setChecked({ id: item.id, checked })
-					}
+					isLeaving={leavingKeys.includes(shoppingItemKey(item.name))}
+					onCheckedChange={(checked) => {
+						if (checked) {
+							startLeaving(item.name);
+						} else {
+							stopLeaving(item.name);
+						}
+						void setChecked({ id: item.id, checked });
+					}}
 					onEdit={(text) => void editItem({ id: item.id, text })}
 					onDelete={() => void deleteItem(item.id)}
 					onBumpCount={() => void bumpCount(item.id)}
@@ -235,7 +275,7 @@ export function ShoppingListView() {
 				{renderRows(unfinished)}
 
 				{bought.length > 0 ? (
-					<details className="mt-4 rounded-md border border-border">
+					<details className="mt-4 animate-in fade-in-0 duration-200 rounded-md border border-border motion-reduce:animate-none">
 						<summary className="cursor-pointer px-3 py-2 text-sm font-medium text-foreground">
 							{SHOPPING_LIST_LABELS.bought} ({bought.length})
 						</summary>

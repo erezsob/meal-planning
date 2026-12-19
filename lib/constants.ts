@@ -106,3 +106,9 @@ export const SHOPPING_INPUT_HISTORY_KEY = "shoppingInput";
 
 /** Horizontal swipe distance that counts as delete or count bump */
 export const SHOPPING_SWIPE_THRESHOLD_PX = 72;
+
+/** Duration of shopping-list add and check motion */
+export const SHOPPING_ROW_MOTION_MS = 200;
+
+/** Media query that disables shopping-list motion */
+export const REDUCED_MOTION_MEDIA_QUERY = "(prefers-reduced-motion: reduce)";

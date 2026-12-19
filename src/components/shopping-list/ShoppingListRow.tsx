@@ -24,6 +24,7 @@ interface ShoppingListRowProps {
 	index: number;
 	isDragging: boolean;
 	isDropTarget: boolean;
+	isLeaving: boolean;
 }
 
 /**
@@ -43,6 +44,7 @@ export function ShoppingListRow({
 	index,
 	isDragging,
 	isDropTarget,
+	isLeaving,
 }: ShoppingListRowProps) {
 	const display = shoppingItemDisplay(item);
 	const [editing, setEditing] = useState(false);
@@ -60,11 +62,15 @@ export function ShoppingListRow({
 		<li
 			data-shopping-item-id={item.id}
 			data-shopping-dragging={isDragging ? "" : undefined}
+			data-shopping-leaving={isLeaving ? "" : undefined}
 			className={cn(
 				"relative rounded-md border border-border bg-card",
 				isDragging
 					? "z-20 overflow-visible shadow-lg"
 					: "overflow-hidden transition-transform duration-200",
+				isLeaving
+					? "animate-out fade-out-0 slide-out-to-right-2 duration-200 motion-reduce:animate-none"
+					: "animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none",
 				isDropTarget && "ring-2 ring-ring",
 				offsetX < 0 && "bg-destructive/80",
 				offsetX > 0 && "bg-primary/30",

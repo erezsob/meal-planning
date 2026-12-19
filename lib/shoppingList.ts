@@ -100,7 +100,7 @@ function parseShoppingPiece(piece: string): ParsedShoppingPiece {
 }
 
 /** Case-insensitive identity key for a shopping item name */
-function shoppingItemKey(name: string): string {
+export function shoppingItemKey(name: string): string {
 	return name.trim().toLowerCase();
 }
 
