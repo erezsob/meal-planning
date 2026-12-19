@@ -69,6 +69,49 @@ Enhancements and features for future development.
 
 ---
 
+## Shopping List Item Counter
+
+**Context**: The shopping list shows a count in the item text, such as `milk x 2`. Adding, swiping right on a phone, and editing that text already change the count.
+
+**Goal**: Offer an optional counter beside each shopping list item, so the count can be changed without editing the name.
+
+### Requirements
+
+- Optional counter control next to each shopping list item
+- Raising or lowering the counter updates the same count the item text already uses
+- Count 1 can stay a plain name, matching the current `milk` display
+- The counter stays optional; editing the item text remains available
+
+### Considerations
+
+- Whether the counter is visible by default or only when the household turns it on
+- Phone swipe-right already raises the count by 1; the counter should not fight that gesture
+- Animations on count changes should match the rest of the shopping list
+
+---
+
+## Shopping List Quantity Combining
+
+**Context**: Grocery text is free text. The shopping list collapses identical names and adds their counts. `1kg ground meat` and `700g ground meat` stay separate items. Similar names such as `ground meat` and `ground meats` also stay separate. Combining those was judged unreliable on informal grocery writing.
+
+**Goal**: Revisit combining written quantities and similar names when the household wants one shopping item from several differently written grocery lines.
+
+### Requirements
+
+- Parse written quantities and units only when the match is reliable
+- Combine compatible weights, for example `1kg ground meat` and `700g ground meat` into `1.7kg ground meat`
+- Leave unmatched or informal lines as separate items
+- Keep a household review step before a combined item replaces the separate ones
+
+### Considerations
+
+- Decimal commas, rough units, and `?` are expected in grocery text
+- A wrong merge is worse than two rows
+- Name matching beyond identical text needs an explicit rule, not a guess
+- The current count suffix (`milk x 2`) must stay distinct from a written quantity
+
+---
+
 ## Week Plan Grid
 
 **Status**: Design complete — see [WEEK_PLAN.md](./WEEK_PLAN.md)
