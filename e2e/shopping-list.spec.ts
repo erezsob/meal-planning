@@ -115,11 +115,6 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		);
 		const dragging = page.locator("[data-shopping-dragging]");
 		await expect(dragging).toBeVisible();
-		await expect
-			.poll(async () =>
-				dragging.evaluate((node) => getComputedStyle(node).transform),
-			)
-			.not.toBe("none");
 		await page.mouse.up();
 		await expect(itemButtons.nth(0)).toHaveText("milk x 2");
 		await expect(itemButtons.nth(1)).toHaveText("tea");

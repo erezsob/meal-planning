@@ -79,12 +79,16 @@ export function ShoppingListView() {
 	const [draggingId, setDraggingId] = useState<string | null>(null);
 	const [dropTargetId, setDropTargetId] = useState<string | null>(null);
 	const [dragOffsetY, setDragOffsetY] = useState(0);
+	const [previewItems, setPreviewItems] = useState<ShoppingItem[] | null>(null);
 	const dragStartY = useRef(0);
+	const lastPointerY = useRef(0);
 	const dragId = useRef<string | null>(null);
 	const dragOverId = useRef<string | null>(null);
+	const previewRef = useRef<ShoppingItem[] | null>(null);
 
-	const unfinished = items.filter((item) => !item.checked);
-	const bought = items.filter((item) => item.checked);
+	const listItems = previewItems ?? items;
+	const unfinished = listItems.filter((item) => !item.checked);
+	const bought = listItems.filter((item) => item.checked);
 
 	const openPhoneInput = () => {
 		setPhoneInputOpen(true);
@@ -109,40 +113,41 @@ export function ShoppingListView() {
 	const clearDrag = () => {
 		dragId.current = null;
 		dragOverId.current = null;
+		previewRef.current = null;
+		setPreviewItems(null);
 		setDraggingId(null);
 		setDropTargetId(null);
 		setDragOffsetY(0);
 	};
 
 	const finishDrag = () => {
-		const fromId = dragId.current;
-		const toId = dragOverId.current;
+		const next = previewRef.current;
 		clearDrag();
-		if (!fromId || !toId || fromId === toId) {
+		if (!next) {
 			return;
 		}
-		const fromItem = items.find((item) => item.id === fromId);
-		const toItem = items.find((item) => item.id === toId);
-		if (!fromItem || !toItem || fromItem.checked !== toItem.checked) {
+		const nextIds = next.map((item) => item.id);
+		const currentIds = items.map((item) => item.id);
+		if (JSON.stringify(nextIds) === JSON.stringify(currentIds)) {
 			return;
 		}
-		const section = items.filter((item) => item.checked === fromItem.checked);
-		const toIndex = section.findIndex((item) => item.id === toId);
-		if (toIndex === -1) {
-			return;
-		}
-		const moved = moveShoppingItem({
-			items: section,
-			id: fromId,
-			toIndex,
-		});
-		const next = reorderShoppingSection({
-			items,
-			checked: fromItem.checked,
-			orderedIds: moved.map((item) => item.id),
-		});
-		void reorder(next.map((item) => item.id));
+		void reorder(nextIds);
 	};
+
+	useEffect(() => {
+		if (!draggingId) {
+			return;
+		}
+		const onPointerUp = () => {
+			finishDrag();
+		};
+		window.addEventListener("pointerup", onPointerUp);
+		window.addEventListener("pointercancel", onPointerUp);
+		return () => {
+			window.removeEventListener("pointerup", onPointerUp);
+			window.removeEventListener("pointercancel", onPointerUp);
+		};
+	}, [draggingId]);
 
 	const renderRows = (sectionItems: ShoppingItem[]) => (
 		<ul className="space-y-2">
@@ -165,19 +170,51 @@ export function ShoppingListView() {
 					onDragStart={(id, clientY) => {
 						dragId.current = id;
 						dragStartY.current = clientY;
+						lastPointerY.current = clientY;
+						previewRef.current = items;
+						setPreviewItems(items);
 						setDraggingId(id);
 						setDropTargetId(id);
 						setDragOffsetY(0);
 					}}
 					onDragMove={(clientY) => {
+						lastPointerY.current = clientY;
 						setDragOffsetY(clientY - dragStartY.current);
 					}}
 					onDragOver={(id) => {
-						if (id === dragId.current) {
+						const fromId = dragId.current;
+						if (!fromId || id === fromId) {
 							return;
 						}
 						dragOverId.current = id;
 						setDropTargetId(id);
+						const current = previewRef.current ?? items;
+						const fromItem = current.find((item) => item.id === fromId);
+						const toItem = current.find((item) => item.id === id);
+						if (!fromItem || !toItem || fromItem.checked !== toItem.checked) {
+							return;
+						}
+						const section = current.filter(
+							(item) => item.checked === fromItem.checked,
+						);
+						const toIndex = section.findIndex((item) => item.id === id);
+						if (toIndex === -1) {
+							return;
+						}
+						const moved = moveShoppingItem({
+							items: section,
+							id: fromId,
+							toIndex,
+						});
+						const next = reorderShoppingSection({
+							items: current,
+							checked: fromItem.checked,
+							orderedIds: moved.map((item) => item.id),
+						});
+						previewRef.current = next;
+						setPreviewItems(next);
+						dragStartY.current = lastPointerY.current;
+						setDragOffsetY(0);
 					}}
 					onDrop={finishDrag}
 				/>
