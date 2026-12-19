@@ -58,18 +58,11 @@ interface WeekPlanCellEditorProps {
 	embedded?: boolean;
 }
 
-const displayClassName = (
-	embedded: boolean,
-	hasValue: boolean,
-	className?: string,
-) =>
+const displayClassName = (hasValue: boolean, className?: string) =>
 	cn(
 		"w-full min-w-0 rounded-md border border-transparent text-left text-sm whitespace-pre-wrap break-words",
-		!embedded && "min-h-[3rem] px-3 py-2",
-		!embedded &&
-			"hover:border-border hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-		embedded &&
-			"flex h-full min-h-full items-start justify-start max-w-full rounded-none border-0 px-2 py-2 hover:border-0 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-0",
+		"min-h-[3rem] px-3 py-2",
+		"hover:border-border hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 		!hasValue && "text-muted-foreground",
 		className,
 	);
@@ -78,7 +71,7 @@ const textareaClassName = (embedded: boolean, className?: string) =>
 	cn(
 		"min-h-[3rem] bg-background text-left",
 		embedded
-			? "block h-full min-h-full resize-none align-top px-2 py-2 text-sm"
+			? "absolute inset-0 block resize-none align-top px-2 py-2 text-sm"
 			: "resize-y",
 		embedded &&
 			"max-w-full min-w-0 rounded-none border-0 shadow-none focus-visible:ring-0",
@@ -304,8 +297,8 @@ export function WeekPlanCellEditor({
 	};
 
 	if (isEditing) {
-		return (
-			<div className={cn("relative", embedded && "h-full min-h-full")}>
+		const editor = (
+			<>
 				<Textarea
 					ref={setTextareaRef}
 					data-week-plan-cell
@@ -328,31 +321,73 @@ export function WeekPlanCellEditor({
 						onCancel={() => setLinkSelection(null)}
 					/>
 				)}
-			</div>
+			</>
 		);
+
+		if (embedded) {
+			return (
+				<>
+					<div
+						aria-hidden="true"
+						className="invisible px-2 py-2 text-sm whitespace-pre-wrap break-words"
+					>
+						{value || " "}
+					</div>
+					{editor}
+				</>
+			);
+		}
+
+		return <div className="relative">{editor}</div>;
 	}
 
 	const segments = parseLinkifiedSegments(value);
 	const ariaLabel = `${label}${value ? "" : " (empty)"}`;
 	const hasLinks = segments.some((segment) => segment.type === "link");
 
+	const displayText =
+		segments.length === 0 ? (
+			<span className="text-muted-foreground"> </span>
+		) : (
+			segments.map((segment, index) => (
+				<span key={`text-${segment.value}-${index}`}>{segment.value}</span>
+			))
+		);
+
 	if (!hasLinks) {
+		if (embedded) {
+			return (
+				<>
+					<div
+						className={cn(
+							"px-2 py-2 text-left text-sm whitespace-pre-wrap break-words pointer-events-none",
+							!value && "text-muted-foreground",
+							className,
+						)}
+					>
+						{displayText}
+					</div>
+					<button
+						type="button"
+						data-week-plan-cell
+						aria-label={ariaLabel}
+						onClick={startEditing}
+						onFocus={startEditing}
+						className="absolute inset-0 z-10 border-0 bg-transparent px-2 py-2 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-0"
+					/>
+				</>
+			);
+		}
+
 		return (
 			<button
 				type="button"
 				data-week-plan-cell
 				aria-label={ariaLabel}
 				onClick={startEditing}
-				onFocus={embedded ? startEditing : undefined}
-				className={displayClassName(embedded, Boolean(value), className)}
+				className={displayClassName(Boolean(value), className)}
 			>
-				{segments.length === 0 ? (
-					<span className="text-muted-foreground"> </span>
-				) : (
-					segments.map((segment, index) => (
-						<span key={`text-${segment.value}-${index}`}>{segment.value}</span>
-					))
-				)}
+				{displayText}
 			</button>
 		);
 	}
@@ -411,7 +446,7 @@ export function WeekPlanCellEditor({
 
 	if (embedded) {
 		return (
-			<div className="relative block h-full min-h-full w-full min-w-0">
+			<>
 				<button
 					type="button"
 					data-week-plan-cell
@@ -420,19 +455,16 @@ export function WeekPlanCellEditor({
 					onClick={startEditing}
 					onFocus={startEditing}
 				/>
-				<div className="relative z-10 min-h-full px-2 py-2 text-left text-sm whitespace-pre-wrap wrap-break-word pointer-events-none [&_a]:pointer-events-auto">
+				<div className="relative z-10 px-2 py-2 text-left text-sm whitespace-pre-wrap wrap-break-word pointer-events-none [&_a]:pointer-events-auto">
 					{linkSegments}
 				</div>
-			</div>
+			</>
 		);
 	}
 
 	return (
 		<div
-			className={cn(
-				displayClassName(embedded, Boolean(value), className),
-				"relative",
-			)}
+			className={cn(displayClassName(Boolean(value), className), "relative")}
 		>
 			{linkSegments}
 			<button

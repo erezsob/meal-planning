@@ -25,6 +25,10 @@ export default defineConfig({
 			name: "chromium",
 			use: { ...devices["Desktop Chrome"], baseURL: DEV_SERVER_ORIGIN },
 		},
+		{
+			name: "firefox",
+			use: { ...devices["Desktop Firefox"], baseURL: DEV_SERVER_ORIGIN },
+		},
 	],
 	webServer: {
 		command: "pnpm dev",

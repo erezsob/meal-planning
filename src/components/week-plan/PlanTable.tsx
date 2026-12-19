@@ -85,7 +85,7 @@ export function PlanTableEditorCell({
 	return (
 		<td
 			className={cn(
-				"h-px max-w-0 align-top border border-table-border p-0",
+				"relative h-px max-w-0 align-top border border-table-border p-0 hover:bg-muted/30",
 				className,
 			)}
 		>

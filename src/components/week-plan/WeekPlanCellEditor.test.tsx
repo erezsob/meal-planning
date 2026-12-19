@@ -68,7 +68,7 @@ describe("WeekPlanCellEditor", () => {
 
 		expect(
 			screen.getByRole("button", { name: "Monday grocery list" }),
-		).toHaveClass("h-full", "items-start");
+		).toHaveClass("absolute", "inset-0");
 	});
 
 	it("uses a full-cell overlay for embedded cells with links", () => {
