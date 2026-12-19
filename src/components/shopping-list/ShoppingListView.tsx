@@ -173,6 +173,9 @@ export function ShoppingListView() {
 						setDragOffsetY(clientY - dragStartY.current);
 					}}
 					onDragOver={(id) => {
+						if (id === dragId.current) {
+							return;
+						}
 						dragOverId.current = id;
 						setDropTargetId(id);
 					}}

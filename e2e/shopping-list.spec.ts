@@ -121,6 +121,8 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 			)
 			.not.toBe("none");
 		await page.mouse.up();
+		await expect(itemButtons.nth(0)).toHaveText("milk x 2");
+		await expect(itemButtons.nth(1)).toHaveText("tea");
 	}
 
 	await page.getByRole("checkbox", { name: "eggs" }).click();

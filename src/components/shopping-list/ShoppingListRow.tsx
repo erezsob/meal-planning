@@ -65,8 +65,10 @@ export function ShoppingListRow({
 			data-shopping-item-id={item.id}
 			data-shopping-dragging={isDragging ? "" : undefined}
 			className={cn(
-				"relative rounded-md border border-border bg-card transition-transform duration-200",
-				isDragging ? "z-20 overflow-visible shadow-lg" : "overflow-hidden",
+				"relative rounded-md border border-border bg-card",
+				isDragging
+					? "z-20 overflow-visible shadow-lg"
+					: "overflow-hidden transition-transform duration-200",
 				isDropTarget && "ring-2 ring-ring",
 				offsetX < 0 && "bg-destructive/80",
 				offsetX > 0 && "bg-primary/30",
@@ -134,10 +136,14 @@ export function ShoppingListRow({
 							return;
 						}
 						onDragMove(event.clientY);
-						const over = document
-							.elementFromPoint(event.clientX, event.clientY)
-							?.closest("[data-shopping-item-id]");
-						const overId = over?.getAttribute("data-shopping-item-id");
+						const overId = document
+							.elementsFromPoint(event.clientX, event.clientY)
+							.map((node) =>
+								node
+									.closest("[data-shopping-item-id]")
+									?.getAttribute("data-shopping-item-id"),
+							)
+							.find((id) => id !== undefined && id !== item.id);
 						if (overId) {
 							onDragOver(overId);
 						}
