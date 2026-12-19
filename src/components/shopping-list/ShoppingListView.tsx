@@ -78,10 +78,7 @@ export function ShoppingListView() {
 	const [phoneInputOpen, setPhoneInputOpen] = useState(false);
 	const [draggingId, setDraggingId] = useState<string | null>(null);
 	const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-	const [dragOffsetY, setDragOffsetY] = useState(0);
 	const [previewItems, setPreviewItems] = useState<ShoppingItem[] | null>(null);
-	const dragStartY = useRef(0);
-	const lastPointerY = useRef(0);
 	const dragId = useRef<string | null>(null);
 	const dragOverId = useRef<string | null>(null);
 	const previewRef = useRef<ShoppingItem[] | null>(null);
@@ -117,7 +114,6 @@ export function ShoppingListView() {
 		setPreviewItems(null);
 		setDraggingId(null);
 		setDropTargetId(null);
-		setDragOffsetY(0);
 	};
 
 	const finishDrag = () => {
@@ -159,7 +155,6 @@ export function ShoppingListView() {
 					narrow={narrow}
 					isDragging={draggingId === item.id}
 					isDropTarget={dropTargetId === item.id && draggingId !== item.id}
-					dragOffsetY={draggingId === item.id ? dragOffsetY : 0}
 					onCheckedChange={(checked) =>
 						void setChecked({ id: item.id, checked })
 					}
@@ -167,19 +162,12 @@ export function ShoppingListView() {
 					onDelete={() => void deleteItem(item.id)}
 					onBumpCount={() => void bumpCount(item.id)}
 					onMove={(toIndex) => void moveItem({ id: item.id, toIndex })}
-					onDragStart={(id, clientY) => {
+					onDragStart={(id) => {
 						dragId.current = id;
-						dragStartY.current = clientY;
-						lastPointerY.current = clientY;
 						previewRef.current = items;
 						setPreviewItems(items);
 						setDraggingId(id);
 						setDropTargetId(id);
-						setDragOffsetY(0);
-					}}
-					onDragMove={(clientY) => {
-						lastPointerY.current = clientY;
-						setDragOffsetY(clientY - dragStartY.current);
 					}}
 					onDragOver={(id) => {
 						const fromId = dragId.current;
@@ -213,8 +201,6 @@ export function ShoppingListView() {
 						});
 						previewRef.current = next;
 						setPreviewItems(next);
-						dragStartY.current = lastPointerY.current;
-						setDragOffsetY(0);
 					}}
 					onDrop={finishDrag}
 				/>

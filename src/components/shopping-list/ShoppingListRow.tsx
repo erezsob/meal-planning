@@ -18,14 +18,12 @@ interface ShoppingListRowProps {
 	onDelete: () => void;
 	onBumpCount: () => void;
 	onMove: (toIndex: number) => void;
-	onDragStart: (id: string, clientY: number) => void;
-	onDragMove: (clientY: number) => void;
+	onDragStart: (id: string) => void;
 	onDragOver: (id: string) => void;
 	onDrop: () => void;
 	index: number;
 	isDragging: boolean;
 	isDropTarget: boolean;
-	dragOffsetY: number;
 }
 
 /**
@@ -40,13 +38,11 @@ export function ShoppingListRow({
 	onBumpCount,
 	onMove,
 	onDragStart,
-	onDragMove,
 	onDragOver,
 	onDrop,
 	index,
 	isDragging,
 	isDropTarget,
-	dragOffsetY,
 }: ShoppingListRowProps) {
 	const display = shoppingItemDisplay(item);
 	const [editing, setEditing] = useState(false);
@@ -73,9 +69,6 @@ export function ShoppingListRow({
 				offsetX < 0 && "bg-destructive/80",
 				offsetX > 0 && "bg-primary/30",
 			)}
-			style={
-				isDragging ? { transform: `translateY(${dragOffsetY}px)` } : undefined
-			}
 		>
 			<div
 				className={cn(
@@ -129,13 +122,12 @@ export function ShoppingListRow({
 						event.preventDefault();
 						event.currentTarget.setPointerCapture(event.pointerId);
 						dragging.current = true;
-						onDragStart(item.id, event.clientY);
+						onDragStart(item.id);
 					}}
 					onPointerMove={(event) => {
 						if (!dragging.current) {
 							return;
 						}
-						onDragMove(event.clientY);
 						const overId = document
 							.elementsFromPoint(event.clientX, event.clientY)
 							.map((node) =>
