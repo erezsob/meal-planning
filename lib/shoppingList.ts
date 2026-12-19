@@ -89,7 +89,7 @@ export function splitShoppingText(text: string): string[] {
  * Parse a piece into a name and count.
  * A trailing ` x ` plus a whole number is the count; otherwise count is 1.
  */
-function parseShoppingPiece(piece: string): ParsedShoppingPiece {
+export function parseShoppingPiece(piece: string): ParsedShoppingPiece {
 	const match = COUNT_SUFFIX.exec(piece);
 	const name = match?.[1]?.trim() ?? "";
 	const countText = match?.[2];
@@ -163,6 +163,7 @@ const parsedPiecesFromText = (text: string): ParsedShoppingPiece[] =>
 /**
  * Add typed, pasted, or confirmed pieces to the list.
  * New and returning items move to the top in written order.
+ * A bought identical item starts over at the incoming count.
  */
 export function addShoppingTexts({
 	items,
@@ -195,7 +196,7 @@ export function addShoppingTexts({
 		return {
 			id: existing.id,
 			name: existing.name,
-			count: existing.count + piece.count,
+			count: existing.checked ? piece.count : existing.count + piece.count,
 			checked: false,
 		};
 	});
@@ -452,12 +453,12 @@ export function buildAddToListConfirmation({
 		const existing = items.find(
 			(item) => shoppingItemKey(item.name) === shoppingItemKey(row.name),
 		);
-		const currentCount = existing?.count ?? 0;
+		const currentCount = existing && !existing.checked ? existing.count : 0;
 		return {
 			name: row.name,
 			count: row.count,
 			sourceLabels: row.sourceLabels,
-			alreadyOnList: existing !== undefined,
+			alreadyOnList: existing !== undefined && !existing.checked,
 			nextCount: currentCount + row.count,
 		};
 	});

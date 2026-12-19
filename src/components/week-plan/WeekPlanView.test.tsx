@@ -1108,4 +1108,38 @@ describe("WeekPlanView", () => {
 			),
 		).toBeInTheDocument();
 	});
+
+	it("starts a bought identical item over instead of raising its count", () => {
+		shoppingItems = [{ id: "shop-1", name: "eggs", count: 2, checked: true }];
+		homeData = {
+			...singleGridHome,
+			mainGrids: [
+				{
+					...singleGridHome.mainGrids[0],
+					content: {
+						...createDefaultMainGridContent(),
+						weekdays: {
+							...createDefaultMainGridContent().weekdays,
+							monday: { dish: "", grocery: "eggs" },
+						},
+					},
+				},
+			],
+		};
+		renderView();
+		const thisWeek = screen
+			.getByRole("heading", { name: "This week" })
+			.closest("section") as HTMLElement;
+		fireEvent.click(
+			within(thisWeek).getByRole("button", { name: "Add to list" }),
+		);
+
+		expect(
+			screen.queryByText(/Already on the list as eggs/),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("checkbox", { name: "eggs" })).toBeChecked();
+		expect(
+			screen.queryByText(/Confirming will make the count/),
+		).not.toBeInTheDocument();
+	});
 });

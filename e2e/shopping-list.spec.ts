@@ -130,4 +130,21 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 	const boughtBox = await bought.boundingBox();
 	const eggsBox = await eggs.boundingBox();
 	expect(boughtBox && eggsBox && eggsBox.y > boughtBox.y).toBeTruthy();
+
+	await page.getByLabel("Add item").fill("eggs");
+	await page.getByRole("button", { name: "Add item" }).click();
+	await expect(
+		page.getByRole("button", { name: "eggs", exact: true }),
+	).toBeVisible();
+	await expect(page.getByRole("checkbox", { name: "eggs" })).not.toBeChecked();
+	await expect(page.getByText("Bought (1)")).toHaveCount(0);
+	await expect(
+		page.getByRole("button", { name: "eggs x 2", exact: true }),
+	).toHaveCount(0);
+
+	await page.getByLabel("Add item").fill("eggs");
+	await page.getByRole("button", { name: "Add item" }).click();
+	await expect(
+		page.getByRole("button", { name: "eggs x 2", exact: true }),
+	).toBeVisible();
 });

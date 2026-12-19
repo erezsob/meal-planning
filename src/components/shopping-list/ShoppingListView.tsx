@@ -10,6 +10,7 @@ import {
 } from "@/lib/constants";
 import {
 	moveShoppingItem,
+	parseShoppingPiece,
 	reorderShoppingSection,
 	shoppingItemKey,
 	splitShoppingText,
@@ -119,6 +120,13 @@ export function ShoppingListView() {
 	const stopLeaving = (name: string) => {
 		const key = shoppingItemKey(name);
 		setLeavingKeys((keys) => keys.filter((entry) => entry !== key));
+	};
+
+	const addTyped = (text: string) => {
+		splitShoppingText(text).forEach((piece) => {
+			stopLeaving(parseShoppingPiece(piece).name);
+		});
+		void addTexts([text]);
 	};
 
 	const openPhoneInput = () => {
@@ -260,7 +268,7 @@ export function ShoppingListView() {
 				</p>
 			) : null}
 
-			{narrow ? null : <AddItemInput onAdd={(text) => void addTexts([text])} />}
+			{narrow ? null : <AddItemInput onAdd={addTyped} />}
 
 			<div
 				className="min-h-48"
@@ -298,7 +306,7 @@ export function ShoppingListView() {
 
 			{narrow && phoneInputOpen ? (
 				<div className="fixed inset-x-0 bottom-16 border-t border-border bg-background p-3">
-					<AddItemInput autoFocus onAdd={(text) => void addTexts([text])} />
+					<AddItemInput autoFocus onAdd={addTyped} />
 				</div>
 			) : null}
 		</div>

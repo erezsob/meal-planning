@@ -321,7 +321,7 @@ describe("ShoppingListView", () => {
 		});
 	});
 
-	it("returns a checked identical item unchecked at the top", async () => {
+	it("returns a checked identical item unchecked at the top as one", async () => {
 		renderView();
 		fireEvent.change(screen.getByLabelText("Add item"), {
 			target: { value: "eggs, tea" },
@@ -338,13 +338,25 @@ describe("ShoppingListView", () => {
 			target: { value: "Eggs" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		await waitForAdds(2);
 
-		const eggs = await screen.findByRole("checkbox", { name: "eggs x 2" });
-		expect(eggs).not.toBeChecked();
+		await waitFor(() => {
+			expect(screen.getByRole("checkbox", { name: "eggs" })).not.toBeChecked();
+		});
+		expect(screen.queryByText("eggs x 2")).not.toBeInTheDocument();
+		expect(screen.queryByText("Bought (1)")).not.toBeInTheDocument();
 		const labels = screen
 			.getAllByRole("listitem")
 			.map((item) => item.textContent);
-		expect(labels[0]).toContain("eggs x 2");
+		expect(labels[0]).toContain("eggs");
+
+		fireEvent.change(screen.getByLabelText("Add item"), {
+			target: { value: "eggs" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		await waitFor(() => {
+			expect(screen.getByText("eggs x 2")).toBeInTheDocument();
+		});
 	});
 
 	it("shows an error when a save fails", async () => {
