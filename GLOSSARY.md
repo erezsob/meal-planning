@@ -35,3 +35,11 @@ _Avoid_: Queue item, todo
 **Custom plan line**:
 A row in the Custom plans section below the main grid. The user names it (stored field `category`, e.g. "Baking projects") and fills dish and grocery columns.
 _Avoid_: Custom category, tag, label row
+
+**Shopping list**:
+The household's current buy checklist. One list for the household, shared live across devices. On a phone, this is the default home page. The list stands on its own: items can be typed, edited, checked, reordered, and removed one at a time. Identical item names are one item with a count. A trailing count such as `milk x 2` is the same item as `milk`. Adding `milk` to `milk x 2` makes `milk x 3`. Adding typed `milk x 2` adds two. Editing an item and confirming keeps the text as entered. Similar names and written quantities stay separate. Week-plan changes do not rewrite or clear it.
+_Avoid_: Grocery list, cart
+
+**Add to list**:
+Copy grocery text from This week, Previous week, or Custom plans onto the shopping list, after a confirmation. Identical text already on the list raises that item's count. Past plans and dish text are not sources.
+_Avoid_: Gather, sync, import
