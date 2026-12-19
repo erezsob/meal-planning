@@ -79,3 +79,37 @@ test("short cell in a tall row is hoverable below the first line", async ({
 		await setCell(groceryName, originalGrocery);
 	}
 });
+
+test("active cell editor stays inside its row", async ({ page }) => {
+	await page.goto("/");
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Weekly plan", exact: true }),
+	).toBeVisible();
+
+	const table = page
+		.getByRole("region", { name: "This week" })
+		.locator("table");
+	const fieldName = "Saturday dish";
+	const button = table.getByRole("button", { name: fieldName });
+	await button.click();
+	await page.keyboard.press("Enter");
+	const field = table.getByRole("textbox", { name: fieldName });
+	await expect(field).toBeVisible();
+
+	const bounds = await field.evaluate((el) => {
+		const td = el.closest("td");
+		const fieldBox = el.getBoundingClientRect();
+		const tdBox = td?.getBoundingClientRect();
+		return {
+			fieldBottom: fieldBox.bottom,
+			tdBottom: tdBox?.bottom ?? 0,
+			fieldH: fieldBox.height,
+			tdH: tdBox?.height ?? 0,
+		};
+	});
+
+	expect(bounds.fieldBottom).toBeLessThanOrEqual(bounds.tdBottom + 1);
+	expect(bounds.fieldH).toBeLessThanOrEqual(bounds.tdH);
+
+	await field.blur();
+});

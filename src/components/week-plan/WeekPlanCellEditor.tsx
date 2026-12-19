@@ -69,10 +69,10 @@ const displayClassName = (hasValue: boolean, className?: string) =>
 
 const textareaClassName = (embedded: boolean, className?: string) =>
 	cn(
-		"min-h-[3rem] bg-background text-left",
+		"bg-background text-left",
 		embedded
-			? "absolute inset-0 block resize-none align-top px-2 py-2 text-sm"
-			: "resize-y",
+			? "absolute inset-0 block min-h-0 resize-none align-top px-2 py-2 text-sm"
+			: "min-h-[3rem] resize-y",
 		embedded &&
 			"max-w-full min-w-0 rounded-none border-0 shadow-none focus-visible:ring-0",
 		className,
