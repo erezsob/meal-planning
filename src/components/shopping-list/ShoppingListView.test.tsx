@@ -244,9 +244,7 @@ describe("ShoppingListView", () => {
 			expect(screen.getByText("Bought (1)")).toBeInTheDocument();
 		});
 		await waitFor(() => {
-			expect(
-				screen.getByRole("checkbox", { name: "milk x 2" }),
-			).not.toBeVisible();
+			expect(screen.queryByRole("checkbox", { name: "milk x 2" })).toBeNull();
 		});
 		fireEvent.click(screen.getByText("Bought (1)"));
 		expect(screen.getByRole("checkbox", { name: "milk x 2" })).toBeChecked();
@@ -382,7 +380,7 @@ describe("ShoppingListView", () => {
 
 		const bought = await screen.findByText("Bought (1)");
 		await waitFor(() => {
-			expect(screen.getByRole("checkbox", { name: "milk" })).not.toBeVisible();
+			expect(screen.queryByRole("checkbox", { name: "milk" })).toBeNull();
 		});
 		expect(screen.getByRole("checkbox", { name: "tea" })).toBeVisible();
 
@@ -392,6 +390,10 @@ describe("ShoppingListView", () => {
 		expect(
 			bought.compareDocumentPosition(milk) & Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
+
+		fireEvent.click(bought);
+		expect(screen.queryByRole("checkbox", { name: "milk" })).toBeNull();
+		expect(screen.getByText("Bought (1)")).toBeVisible();
 	});
 
 	it("on a phone uses plus to add and collapses bought items", async () => {
@@ -422,7 +424,7 @@ describe("ShoppingListView", () => {
 		fireEvent.click(screen.getByRole("checkbox", { name: "milk" }));
 
 		await waitFor(() => {
-			expect(screen.getByRole("checkbox", { name: "milk" })).not.toBeVisible();
+			expect(screen.queryByRole("checkbox", { name: "milk" })).toBeNull();
 		});
 		const bought = screen.getByText("Bought (1)");
 		expect(bought).toBeVisible();

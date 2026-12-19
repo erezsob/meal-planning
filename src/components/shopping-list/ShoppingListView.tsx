@@ -17,6 +17,7 @@ import {
 	type ShoppingItem,
 } from "@/lib/shoppingList";
 import { useNarrowScreen } from "../useNarrowScreen";
+import { ShoppingBoughtSection } from "./ShoppingBoughtSection";
 import { ShoppingListRow } from "./ShoppingListRow";
 import { useShoppingList } from "./useShoppingList";
 
@@ -283,12 +284,9 @@ export function ShoppingListView() {
 				{renderRows(unfinished)}
 
 				{bought.length > 0 ? (
-					<details className="mt-4 animate-in fade-in-0 duration-200 rounded-md border border-border motion-reduce:animate-none">
-						<summary className="cursor-pointer px-3 py-2 text-sm font-medium text-foreground">
-							{SHOPPING_LIST_LABELS.bought} ({bought.length})
-						</summary>
-						<div className="px-2 pb-2">{renderRows(bought)}</div>
-					</details>
+					<ShoppingBoughtSection count={bought.length}>
+						{renderRows(bought)}
+					</ShoppingBoughtSection>
 				) : null}
 			</div>
 

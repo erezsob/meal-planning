@@ -123,13 +123,23 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 	await page.getByRole("checkbox", { name: "eggs" }).click();
 	await expect(page.getByText("Bought (1)")).toBeVisible();
 	await expect(page.getByRole("checkbox", { name: "eggs" })).not.toBeVisible();
-	await page.getByText("Bought (1)").click();
+	const boughtControl = page.getByRole("button", { name: "Bought (1)" });
+	await expect(boughtControl).toHaveCSS("border-top-width", "0px");
+	await expect(boughtControl.locator("xpath=..")).toHaveCSS(
+		"border-top-width",
+		"0px",
+	);
+	await boughtControl.click();
 	await expect(page.getByRole("checkbox", { name: "eggs" })).toBeChecked();
 	const bought = page.getByText("Bought (1)");
 	const eggs = page.getByRole("checkbox", { name: "eggs" });
 	const boughtBox = await bought.boundingBox();
 	const eggsBox = await eggs.boundingBox();
 	expect(boughtBox && eggsBox && eggsBox.y > boughtBox.y).toBeTruthy();
+	await boughtControl.click();
+	await expect(page.getByRole("checkbox", { name: "eggs" })).not.toBeVisible();
+	await boughtControl.click();
+	await expect(page.getByRole("checkbox", { name: "eggs" })).toBeVisible();
 
 	await page.getByLabel("Add item").fill("eggs");
 	await page.getByRole("button", { name: "Add item" }).click();
