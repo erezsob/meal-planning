@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { shoppingItemsValidator } from "../lib/shoppingListValidator";
 import {
 	customPlansContentValidator,
 	mainGridContentValidator,
@@ -21,4 +22,9 @@ export default defineSchema({
 			"section",
 			"stackRank",
 		]),
+	shoppingLists: defineTable({
+		householdId: v.string(),
+		items: shoppingItemsValidator,
+		updatedAt: v.number(),
+	}).index("by_household", ["householdId"]),
 });

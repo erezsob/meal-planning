@@ -1,0 +1,198 @@
+import { GripVertical, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Button } from "@/lib/components/button";
+import { Checkbox } from "@/lib/components/checkbox";
+import { Input } from "@/lib/components/input";
+import {
+	SHOPPING_LIST_LABELS,
+	SHOPPING_SWIPE_THRESHOLD_PX,
+} from "@/lib/constants";
+import { shoppingItemDisplay, type ShoppingItem } from "@/lib/shoppingList";
+import { cn } from "@/lib/utils";
+
+interface ShoppingListRowProps {
+	item: ShoppingItem;
+	narrow: boolean;
+	onCheckedChange: (checked: boolean) => void;
+	onEdit: (text: string) => void;
+	onDelete: () => void;
+	onBumpCount: () => void;
+	onMove: (toIndex: number) => void;
+	onDragStart: (id: string) => void;
+	onDragOver: (id: string) => void;
+	onDrop: () => void;
+	index: number;
+}
+
+/**
+ * One shopping-list row with check, edit, delete, reorder, and phone swipe.
+ */
+export function ShoppingListRow({
+	item,
+	narrow,
+	onCheckedChange,
+	onEdit,
+	onDelete,
+	onBumpCount,
+	onMove,
+	onDragStart,
+	onDragOver,
+	onDrop,
+	index,
+}: ShoppingListRowProps) {
+	const display = shoppingItemDisplay(item);
+	const [editing, setEditing] = useState(false);
+	const [draft, setDraft] = useState(display);
+	const [offsetX, setOffsetX] = useState(0);
+	const startX = useRef<number | null>(null);
+	const dragging = useRef(false);
+
+	const confirmEdit = () => {
+		onEdit(draft);
+		setEditing(false);
+	};
+
+	return (
+		<li
+			data-shopping-item-id={item.id}
+			className={cn(
+				"relative overflow-hidden rounded-md border border-border bg-card transition-transform duration-200",
+				offsetX < 0 && "bg-destructive/80",
+				offsetX > 0 && "bg-primary/30",
+			)}
+		>
+			<div
+				className="flex items-center gap-2 bg-card px-2 py-2 transition-transform duration-200"
+				style={{ transform: `translateX(${offsetX}px)` }}
+				onPointerDown={(event) => {
+					if (!narrow || editing || dragging.current) {
+						return;
+					}
+					if (
+						event.target instanceof Element &&
+						event.target.closest("[data-shopping-handle]")
+					) {
+						return;
+					}
+					startX.current = event.clientX;
+				}}
+				onPointerMove={(event) => {
+					if (startX.current === null) {
+						return;
+					}
+					setOffsetX(event.clientX - startX.current);
+				}}
+				onPointerUp={() => {
+					if (startX.current === null) {
+						return;
+					}
+					if (offsetX <= -SHOPPING_SWIPE_THRESHOLD_PX) {
+						onDelete();
+					} else if (offsetX >= SHOPPING_SWIPE_THRESHOLD_PX) {
+						onBumpCount();
+					}
+					startX.current = null;
+					setOffsetX(0);
+				}}
+				onPointerCancel={() => {
+					startX.current = null;
+					setOffsetX(0);
+				}}
+			>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-sm"
+					data-shopping-handle=""
+					aria-label={`${SHOPPING_LIST_LABELS.reorder} ${display}`}
+					onPointerDown={(event) => {
+						event.preventDefault();
+						event.currentTarget.setPointerCapture(event.pointerId);
+						dragging.current = true;
+						onDragStart(item.id);
+					}}
+					onPointerMove={(event) => {
+						if (!dragging.current) {
+							return;
+						}
+						const over = document
+							.elementFromPoint(event.clientX, event.clientY)
+							?.closest("[data-shopping-item-id]");
+						const overId = over?.getAttribute("data-shopping-item-id");
+						if (overId) {
+							onDragOver(overId);
+						}
+					}}
+					onPointerUp={() => {
+						if (!dragging.current) {
+							return;
+						}
+						dragging.current = false;
+						onDrop();
+					}}
+					onPointerCancel={() => {
+						dragging.current = false;
+						onDrop();
+					}}
+					onKeyDown={(event) => {
+						if (event.key === "ArrowUp") {
+							event.preventDefault();
+							onMove(index - 1);
+						}
+						if (event.key === "ArrowDown") {
+							event.preventDefault();
+							onMove(index + 1);
+						}
+					}}
+				>
+					<GripVertical />
+				</Button>
+				<Checkbox
+					checked={item.checked}
+					aria-label={display}
+					onCheckedChange={(value) => onCheckedChange(value === true)}
+				/>
+				{editing ? (
+					<Input
+						aria-label={`Edit ${display}`}
+						value={draft}
+						autoFocus
+						onChange={(event) => setDraft(event.target.value)}
+						onBlur={confirmEdit}
+						onKeyDown={(event) => {
+							if (event.key === "Enter") {
+								event.preventDefault();
+								confirmEdit();
+							}
+						}}
+					/>
+				) : (
+					<Button
+						type="button"
+						variant="ghost"
+						aria-label={display}
+						className={cn(
+							"min-w-0 flex-1 justify-start text-left text-sm transition-opacity duration-200",
+							item.checked && "text-muted-foreground line-through",
+						)}
+						onClick={() => {
+							setDraft(display);
+							setEditing(true);
+						}}
+					>
+						{display}
+					</Button>
+				)}
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-sm"
+					aria-label={`${SHOPPING_LIST_LABELS.deleteItem} ${display}`}
+					onClick={onDelete}
+				>
+					<Trash2 />
+				</Button>
+			</div>
+		</li>
+	);
+}

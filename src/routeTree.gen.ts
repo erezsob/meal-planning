@@ -9,10 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ShoppingRouteImport } from './routes/shopping'
+import { Route as PlanRouteImport } from './routes/plan'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PlansArchiveRouteImport } from './routes/plans.archive'
 import { Route as PlansArchiveIdRouteImport } from './routes/plans.archive_.$id'
 
+const ShoppingRoute = ShoppingRouteImport.update({
+  id: '/shopping',
+  path: '/shopping',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -31,36 +43,69 @@ const PlansArchiveIdRoute = PlansArchiveIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/plan': typeof PlanRoute
+  '/shopping': typeof ShoppingRoute
   '/plans/archive': typeof PlansArchiveRoute
   '/plans/archive/$id': typeof PlansArchiveIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/plan': typeof PlanRoute
+  '/shopping': typeof ShoppingRoute
   '/plans/archive': typeof PlansArchiveRoute
   '/plans/archive/$id': typeof PlansArchiveIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/plan': typeof PlanRoute
+  '/shopping': typeof ShoppingRoute
   '/plans/archive': typeof PlansArchiveRoute
   '/plans/archive_/$id': typeof PlansArchiveIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/plans/archive' | '/plans/archive/$id'
+  fullPaths:
+    | '/'
+    | '/plan'
+    | '/shopping'
+    | '/plans/archive'
+    | '/plans/archive/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/plans/archive' | '/plans/archive/$id'
-  id: '__root__' | '/' | '/plans/archive' | '/plans/archive_/$id'
+  to: '/' | '/plan' | '/shopping' | '/plans/archive' | '/plans/archive/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/plan'
+    | '/shopping'
+    | '/plans/archive'
+    | '/plans/archive_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PlanRoute: typeof PlanRoute
+  ShoppingRoute: typeof ShoppingRoute
   PlansArchiveRoute: typeof PlansArchiveRoute
   PlansArchiveIdRoute: typeof PlansArchiveIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/shopping': {
+      id: '/shopping'
+      path: '/shopping'
+      fullPath: '/shopping'
+      preLoaderRoute: typeof ShoppingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan': {
+      id: '/plan'
+      path: '/plan'
+      fullPath: '/plan'
+      preLoaderRoute: typeof PlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -87,6 +132,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PlanRoute: PlanRoute,
+  ShoppingRoute: ShoppingRoute,
   PlansArchiveRoute: PlansArchiveRoute,
   PlansArchiveIdRoute: PlansArchiveIdRoute,
 }

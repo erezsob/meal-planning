@@ -37,6 +37,13 @@ const mockSaveCustomPlans = vi.fn().mockResolvedValue(undefined);
 const mockArchiveAndCreateNewMain = vi.fn();
 const mockArchiveAndCreateNewCustomPlans = vi.fn();
 const mockArchivePreviousWeekMain = vi.fn();
+const mockAddShoppingTexts = vi.fn().mockResolvedValue([]);
+let shoppingItems: Array<{
+	id: string;
+	name: string;
+	count: number;
+	checked: boolean;
+}> = [];
 
 const mainId = mockPlanSectionId("plan-main-1");
 const previousMainId = mockPlanSectionId("plan-main-2");
@@ -83,6 +90,8 @@ const stackedGridHome = {
 	customPlans: singleGridHome.customPlans,
 };
 
+let homeData: typeof singleGridHome | typeof stackedGridHome = singleGridHome;
+
 vi.mock("convex/react", () => ({
 	useMutation: vi.fn(),
 }));
@@ -109,13 +118,21 @@ vi.mock("convex/_generated/api", () => ({
 				"planSections:archiveAndCreateNewCustomPlans",
 			archivePreviousWeekMain: "planSections:archivePreviousWeekMain",
 		},
+		shoppingList: {
+			get: "shoppingList:get",
+			addTexts: "shoppingList:addTexts",
+		},
 	},
 }));
 
 vi.mock("@convex-dev/react-query", () => ({
-	convexQuery: vi.fn(() => ({
-		queryKey: ["planSections", "getHome"],
-		queryFn: async () => singleGridHome,
+	convexQuery: vi.fn((reference: string) => ({
+		queryKey:
+			reference === "shoppingList:get"
+				? ["shoppingList", "get"]
+				: ["planSections", "getHome"],
+		queryFn: async () =>
+			reference === "shoppingList:get" ? shoppingItems : singleGridHome,
 	})),
 }));
 
@@ -123,8 +140,9 @@ vi.mock("@tanstack/react-query", async () => {
 	const actual = await vi.importActual("@tanstack/react-query");
 	return {
 		...actual,
-		useSuspenseQuery: vi.fn(() => ({
-			data: singleGridHome,
+		useSuspenseQuery: vi.fn((options?: { queryKey?: string[] }) => ({
+			data:
+				options?.queryKey?.[0] === "shoppingList" ? shoppingItems : homeData,
 		})),
 	};
 });
@@ -144,6 +162,9 @@ const renderView = () =>
 describe("WeekPlanView", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		shoppingItems = [];
+		homeData = singleGridHome;
+		mockAddShoppingTexts.mockResolvedValue([]);
 		mockEnsureHome.mockResolvedValue(singleGridHome);
 		mockSaveMain.mockResolvedValue(undefined);
 		mockSaveCustomPlans.mockResolvedValue(undefined);
@@ -158,10 +179,18 @@ describe("WeekPlanView", () => {
 			},
 		});
 		mockArchivePreviousWeekMain.mockResolvedValue(singleGridHome);
-		(useSuspenseQuery as Mock).mockReturnValue({ data: singleGridHome });
+		(useSuspenseQuery as Mock).mockImplementation(
+			(options?: { queryKey?: string[] }) => ({
+				data:
+					options?.queryKey?.[0] === "shoppingList" ? shoppingItems : homeData,
+			}),
+		);
 		(useMutation as Mock).mockImplementation((reference: string) => {
 			if (reference === "planSections:ensureHome") {
 				return mockEnsureHome;
+			}
+			if (reference === "shoppingList:addTexts") {
+				return mockAddShoppingTexts;
 			}
 			if (reference === "planSections:saveMain") {
 				return mockSaveMain;
@@ -358,7 +387,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("renders two stacked main grids with headings and dates", () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		expect(
@@ -380,7 +409,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("shows Archive on Previous week when two grids are stacked", () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		const previousWeekSection = screen
@@ -400,7 +429,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("does not archive when Archive confirm is cancelled", async () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		const previousWeekSection = screen
@@ -439,7 +468,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("flushes pending Previous week edits before archiving", async () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		const previousWeekSection = screen
@@ -491,7 +520,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("archives Previous week when Archive is confirmed", async () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		const { unmount } = renderView();
 
 		const previousWeekSection = screen
@@ -514,7 +543,7 @@ describe("WeekPlanView", () => {
 		});
 
 		unmount();
-		(useSuspenseQuery as Mock).mockReturnValue({ data: singleGridHome });
+		homeData = singleGridHome;
 		renderView();
 
 		expect(
@@ -529,7 +558,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("runs New weekly plan after confirming Archive on stacked grids", async () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		const { unmount } = renderView();
 
 		const previousWeekSection = screen
@@ -553,7 +582,7 @@ describe("WeekPlanView", () => {
 
 		unmount();
 		mockArchiveAndCreateNewMain.mockClear();
-		(useSuspenseQuery as Mock).mockReturnValue({ data: singleGridHome });
+		homeData = singleGridHome;
 		renderView();
 
 		fireEvent.click(screen.getByRole("button", { name: /^New weekly plan$/i }));
@@ -571,7 +600,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("clears only the upper grid when two grids are stacked", async () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		fireEvent.click(screen.getByRole("button", { name: /Clear plan/i }));
@@ -634,7 +663,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("adds backlog rows independently in stacked grids", () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		const previousWeekSection = screen
@@ -661,7 +690,7 @@ describe("WeekPlanView", () => {
 
 	it("saves edits to stacked grids independently", async () => {
 		vi.useFakeTimers();
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		const thisWeekSection = screen
@@ -728,7 +757,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("archives oldest grid on third new weekly plan", async () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		const { unmount } = renderView();
 
 		fireEvent.click(screen.getByRole("button", { name: /^New weekly plan$/i }));
@@ -746,25 +775,23 @@ describe("WeekPlanView", () => {
 
 		unmount();
 
-		(useSuspenseQuery as Mock).mockReturnValue({
-			data: {
-				mainGrids: [
-					{
-						id: mockPlanSectionId("plan-main-3"),
-						content: createDefaultMainGridContent(),
-						createdAt: 1_740_000_000_000,
-						updatedAt: 1_740_000_000_000,
-					},
-					{
-						id: mainId,
-						content: createDefaultMainGridContent(),
-						createdAt: 1_735_689_600_000,
-						updatedAt: 1_735_689_600_000,
-					},
-				],
-				customPlans: singleGridHome.customPlans,
-			},
-		});
+		homeData = {
+			mainGrids: [
+				{
+					id: mockPlanSectionId("plan-main-3"),
+					content: createDefaultMainGridContent(),
+					createdAt: 1_740_000_000_000,
+					updatedAt: 1_740_000_000_000,
+				},
+				{
+					id: mainId,
+					content: createDefaultMainGridContent(),
+					createdAt: 1_735_689_600_000,
+					updatedAt: 1_735_689_600_000,
+				},
+			],
+			customPlans: singleGridHome.customPlans,
+		};
 
 		renderView();
 
@@ -903,23 +930,21 @@ describe("WeekPlanView", () => {
 
 	it("clears a selected field with Delete and saves", async () => {
 		vi.useFakeTimers();
-		(useSuspenseQuery as Mock).mockReturnValue({
-			data: {
-				...singleGridHome,
-				mainGrids: [
-					{
-						...singleGridHome.mainGrids[0],
-						content: {
-							...createDefaultMainGridContent(),
-							weekdays: {
-								...createDefaultMainGridContent().weekdays,
-								saturday: { dish: "Pasta", grocery: "" },
-							},
+		homeData = {
+			...singleGridHome,
+			mainGrids: [
+				{
+					...singleGridHome.mainGrids[0],
+					content: {
+						...createDefaultMainGridContent(),
+						weekdays: {
+							...createDefaultMainGridContent().weekdays,
+							saturday: { dish: "Pasta", grocery: "" },
 						},
 					},
-				],
-			},
-		});
+				},
+			],
+		};
 		renderView();
 		const table = tableIn("This week");
 		const field = within(table).getByRole("button", { name: "Saturday dish" });
@@ -935,7 +960,7 @@ describe("WeekPlanView", () => {
 	});
 
 	it("selects custom plan and Previous week fields without opening the editor", () => {
-		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		homeData = stackedGridHome;
 		renderView();
 
 		fireEvent.click(
@@ -964,23 +989,21 @@ describe("WeekPlanView", () => {
 			configurable: true,
 			value: { writeText, readText },
 		});
-		(useSuspenseQuery as Mock).mockReturnValue({
-			data: {
-				...singleGridHome,
-				mainGrids: [
-					{
-						...singleGridHome.mainGrids[0],
-						content: {
-							...createDefaultMainGridContent(),
-							weekdays: {
-								...createDefaultMainGridContent().weekdays,
-								saturday: { dish: "Pasta", grocery: "" },
-							},
+		homeData = {
+			...singleGridHome,
+			mainGrids: [
+				{
+					...singleGridHome.mainGrids[0],
+					content: {
+						...createDefaultMainGridContent(),
+						weekdays: {
+							...createDefaultMainGridContent().weekdays,
+							saturday: { dish: "Pasta", grocery: "" },
 						},
 					},
-				],
-			},
-		});
+				},
+			],
+		};
 		renderView();
 		const table = tableIn("This week");
 		const saturday = within(table).getByRole("button", {
@@ -999,5 +1022,90 @@ describe("WeekPlanView", () => {
 			await within(table).findByRole("button", { name: "Sunday dish" }),
 		).toBeInTheDocument();
 		expect(within(table).getByText(/Sunday roast/)).toBeInTheDocument();
+	});
+
+	it("disables Add to list when a section has no grocery text", () => {
+		renderView();
+		const thisWeek = screen
+			.getByRole("heading", { name: "This week" })
+			.closest("section") as HTMLElement;
+		expect(
+			within(thisWeek).getByRole("button", { name: "Add to list" }),
+		).toBeDisabled();
+	});
+
+	it("confirms Add to list with source labels and copies checked grocery items", async () => {
+		homeData = {
+			...singleGridHome,
+			mainGrids: [
+				{
+					...singleGridHome.mainGrids[0],
+					content: {
+						...createDefaultMainGridContent(),
+						weekdays: {
+							...createDefaultMainGridContent().weekdays,
+							monday: { dish: "Soup", grocery: "eggs" },
+							tuesday: { dish: "", grocery: "Eggs" },
+						},
+					},
+				},
+			],
+		};
+		renderView();
+		const thisWeek = screen
+			.getByRole("heading", { name: "This week" })
+			.closest("section") as HTMLElement;
+		fireEvent.click(
+			within(thisWeek).getByRole("button", { name: "Add to list" }),
+		);
+
+		const dialog = screen.getByRole("dialog");
+		expect(within(dialog).getByText("eggs x 2")).toBeInTheDocument();
+		expect(within(dialog).getByText("Monday, Tuesday")).toBeInTheDocument();
+		expect(
+			within(dialog).getByRole("checkbox", { name: "eggs x 2" }),
+		).toBeChecked();
+
+		fireEvent.click(
+			within(dialog).getByRole("button", { name: "Add checked items" }),
+		);
+		await waitFor(() => {
+			expect(mockAddShoppingTexts).toHaveBeenCalledWith({
+				householdId: "household-1",
+				texts: ["eggs x 2"],
+			});
+		});
+	});
+
+	it("says when Add to list will raise a count already on the list", () => {
+		shoppingItems = [{ id: "shop-1", name: "eggs", count: 1, checked: false }];
+		homeData = {
+			...singleGridHome,
+			mainGrids: [
+				{
+					...singleGridHome.mainGrids[0],
+					content: {
+						...createDefaultMainGridContent(),
+						weekdays: {
+							...createDefaultMainGridContent().weekdays,
+							monday: { dish: "", grocery: "eggs" },
+						},
+					},
+				},
+			],
+		};
+		renderView();
+		const thisWeek = screen
+			.getByRole("heading", { name: "This week" })
+			.closest("section") as HTMLElement;
+		fireEvent.click(
+			within(thisWeek).getByRole("button", { name: "Add to list" }),
+		);
+
+		expect(
+			screen.getByText(
+				"Already on the list as eggs. Confirming will make the count 2.",
+			),
+		).toBeInTheDocument();
 	});
 });

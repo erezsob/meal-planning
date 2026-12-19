@@ -36,13 +36,15 @@ Meal Planning App - weekly meal planner with a simple week-plan grid and past-pl
 │                    Convex Backend                            │
 │                    ┌───────────────┐                         │
 │                    │ planSections  │                         │
+│                    │ shoppingList  │                         │
 │                    │ (queries/     │                         │
 │                    │  mutations)   │                         │
 │                    └───────┬───────┘                         │
 │                            │                                 │
 │                    ┌───────▼───────┐                         │
 │                    │   Document DB │                         │
-│                    │ (planSections)│                         │
+│                    │ planSections  │                         │
+│                    │ shoppingLists │                         │
 │                    └───────────────┘                         │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -65,11 +67,14 @@ Meal Planning App - weekly meal planner with a simple week-plan grid and past-pl
 ├── src/
 │   ├── routes/           # TanStack file-based routes (see Routing below)
 │   │   ├── __root.tsx    # Root layout + shell
-│   │   ├── index.tsx     # / → WeekPlanView
+│   │   ├── index.tsx     # / → week plan on desktop, shopping list on a phone
+│   │   ├── plan.tsx      # /plan → WeekPlanView
+│   │   ├── shopping.tsx  # /shopping → ShoppingListView
 │   │   ├── plans.archive.tsx       # /plans/archive → past plans list
 │   │   └── plans.archive_.$id.tsx  # /plans/archive/$id → one past plan
 │   ├── components/       # Feature components
 │   │   ├── week-plan/    # Week plan grid and toolbar
+│   │   ├── shopping-list/ # Household buy checklist
 │   │   └── ArchivedPlansView.tsx  # Past plans list and detail live beside these folders
 │   ├── router.tsx        # TanStack router setup + Convex provider
 │   └── styles.css        # Tailwind CSS entry
@@ -78,7 +83,7 @@ Meal Planning App - weekly meal planner with a simple week-plan grid and past-pl
 
 ## Data Model
 
-The week-plan grid (this week, previous week, custom plans, past plans) is stored in `planSections` and served by `convex/planSections.ts`.
+The week-plan grid (this week, previous week, custom plans, past plans) is stored in `planSections` and served by `convex/planSections.ts`. The household shopping list is stored in `shoppingLists` and served by `convex/shoppingList.ts`.
 
 ### Schema (convex/schema.ts)
 
@@ -97,6 +102,16 @@ The week-plan grid (this week, previous week, custom plans, past plans) is store
 - `planSections.by_household_section_status` - archive list queries
 - `planSections.by_household_section_stackRank` - home main-grid queries
 
+**shoppingLists** - One ordered buy checklist per household
+| Field       | Type     | Description |
+| ----------- | -------- | ----------- |
+| householdId | string   | Multi-tenant identifier |
+| items       | array    | Ordered items with id, name, count, checked, optional displayText |
+| updatedAt   | number   | Last save timestamp (ms) |
+
+**Indexes:**
+- `shoppingLists.by_household` - household list lookup
+
 ## Core Features
 
 ### 1. Week Plan Grid
@@ -112,7 +127,9 @@ The week-plan grid (this week, previous week, custom plans, past plans) is store
 ### Routing (TanStack Start)
 File-based routing in `src/routes/`:
 ```
-/                      → WeekPlanView
+/                      → WeekPlanView on a wide screen; shopping list on a narrow screen
+/plan                  → WeekPlanView
+/shopping              → ShoppingListView
 /plans/archive         → ArchivedPlansView (past plans list)
 /plans/archive/$id     → ArchivedPlanDetailView (one past plan)
 ```
@@ -145,6 +162,7 @@ User Action → useMutation → Convex Mutation → DB Write
 
 ### Query Functions
 - `planSections.getHome` - active main grids and custom plans for the household
+- `shoppingList.get` - household shopping list items
 - `planSections.listArchived` - archived plan sections
 - `planSections.getArchived` - one archived plan section
 
@@ -153,6 +171,7 @@ User Action → useMutation → Convex Mutation → DB Write
 - `planSections.clearMainTop` / `clearCustomPlans` - reset active content
 - `planSections.archiveAndCreateNewMain` / `archiveAndCreateNewCustomPlans` - archive and start fresh
 - `planSections.archivePreviousWeekMain` - move Previous week into Past plans
+- `shoppingList.addTexts` / `setChecked` / `editItem` / `deleteItem` / `bumpCount` / `reorder` - shopping list writes
 
 ## Key Design Decisions
 

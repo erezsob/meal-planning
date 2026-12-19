@@ -1,7 +1,9 @@
 import { useId, useMemo } from "react";
 import { CUSTOM_PLANS_SECTION_HEADING } from "@/lib/constants";
+import { grocerySourcesFromCustomPlans } from "@/lib/shoppingList";
 import type { CustomPlanField } from "@/lib/weekPlan";
 import type { CustomPlanRow } from "@/lib/weekPlanTypes";
+import { AddToListButton } from "./AddToListButton";
 import { CustomPlanCardList } from "./CustomPlanCardList";
 import { buildCustomPlanRows, CustomPlanTable } from "./CustomPlanTable";
 import { CustomPlanToolbar } from "./CustomPlanToolbar";
@@ -35,9 +37,12 @@ export function CustomPlanSection({
 
 	return (
 		<section className="space-y-4" aria-labelledby={headingId}>
-			<h2 id={headingId} className="text-xl font-bold text-foreground">
-				{CUSTOM_PLANS_SECTION_HEADING}
-			</h2>
+			<div className="flex flex-wrap items-start justify-between gap-2">
+				<h2 id={headingId} className="text-xl font-bold text-foreground">
+					{CUSTOM_PLANS_SECTION_HEADING}
+				</h2>
+				<AddToListButton sources={grocerySourcesFromCustomPlans({ rows })} />
+			</div>
 
 			<CustomPlanToolbar onClear={onClear} onNewCustomPlan={onNewCustomPlan} />
 

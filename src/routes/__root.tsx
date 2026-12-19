@@ -18,7 +18,7 @@ function NotFound() {
 		<div className="text-center py-12">
 			<h1 className="text-xl font-semibold text-gray-100">Page not found</h1>
 			<p className="mt-2 text-gray-400">
-				<Link to="/" className="text-emerald-400 hover:underline">
+				<Link to="/plan" className="text-emerald-400 hover:underline">
 					Back to planner
 				</Link>
 			</p>

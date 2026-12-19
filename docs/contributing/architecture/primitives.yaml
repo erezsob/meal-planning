@@ -113,6 +113,7 @@ primitives:
       - convex/schema.ts
       - convex/_generated/**
       - lib/weekPlanValidator.ts
+      - lib/shoppingListValidator.ts
     neighbors:
       - week-plan-api
 
@@ -121,8 +122,11 @@ primitives:
     description: planSections queries/mutations and week-plan domain transforms
     code:
       - convex/planSections.ts
+      - convex/shoppingList.ts
       - convex/seed.ts
       - lib/weekPlan.ts
+      - lib/shoppingList.ts
+      - lib/shoppingListValidator.ts
       - lib/planSectionLifecycle.ts
       - lib/planSectionDisplay.ts
       - lib/linkify.ts
@@ -137,9 +141,12 @@ primitives:
     description: Scratch-pad grid, backlog, custom plans, archive views
     code:
       - src/components/week-plan/**
+      - src/components/shopping-list/**
+      - src/routes/shopping.tsx
       - src/components/ArchivedPlansView.tsx
       - src/components/ArchivedPlanDetailView.tsx
       - src/routes/index.tsx
+      - src/routes/plan.tsx
       - src/routes/plans.archive.tsx
       - src/routes/plans.archive_.$id.tsx
     neighbors:

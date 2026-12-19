@@ -4,7 +4,10 @@ import { mutation } from "./_generated/server";
 import { ensureDefaultHomeRows } from "./planSections";
 
 /** shortcut: hand-listed tables, add one when schema.ts gains a table */
-const ALL_TABLES = ["planSections"] as const satisfies readonly TableNames[];
+const ALL_TABLES = [
+	"planSections",
+	"shoppingLists",
+] as const satisfies readonly TableNames[];
 
 /**
  * Delete every row in the dev deployment, then insert the empty default home plan.
