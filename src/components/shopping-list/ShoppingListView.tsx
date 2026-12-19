@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/lib/components/button";
 import { Input } from "@/lib/components/input";
 import {
@@ -9,9 +9,7 @@ import {
 	SHOPPING_ROW_MOTION_MS,
 } from "@/lib/constants";
 import {
-	moveShoppingItem,
 	parseShoppingPiece,
-	reorderShoppingSection,
 	shoppingItemKey,
 	splitShoppingText,
 	type ShoppingItem,
@@ -20,6 +18,10 @@ import { useNarrowScreen } from "../useNarrowScreen";
 import { ShoppingBoughtSection } from "./ShoppingBoughtSection";
 import { ShoppingListRow } from "./ShoppingListRow";
 import { useShoppingList } from "./useShoppingList";
+import {
+	type ShoppingDragOrigin,
+	useShoppingListDrag,
+} from "./useShoppingListDrag";
 
 function AddItemInput({
 	onAdd,
@@ -81,14 +83,17 @@ export function ShoppingListView() {
 		moveItem,
 	} = useShoppingList();
 	const [phoneInputOpen, setPhoneInputOpen] = useState(false);
-	const [draggingId, setDraggingId] = useState<string | null>(null);
-	const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-	const [previewItems, setPreviewItems] = useState<ShoppingItem[] | null>(null);
 	const [leavingKeys, setLeavingKeys] = useState<string[]>([]);
-	const dragId = useRef<string | null>(null);
-	const dragOverId = useRef<string | null>(null);
-	const previewRef = useRef<ShoppingItem[] | null>(null);
+	const [enteringKeys, setEnteringKeys] = useState<string[]>([]);
 	const leaveTimers = useRef<number[]>([]);
+	const knownKeys = useRef<Set<string> | null>(null);
+	const { draggingId, previewItems, registerRow, startDrag, rowDragStyle } =
+		useShoppingListDrag({
+			items,
+			onReorder: (orderedIds) => {
+				void reorder(orderedIds);
+			},
+		});
 
 	const listItems = previewItems ?? items;
 	const unfinished = listItems.filter(
@@ -123,6 +128,31 @@ export function ShoppingListView() {
 		setLeavingKeys((keys) => keys.filter((entry) => entry !== key));
 	};
 
+	useEffect(() => {
+		const keys = items.map((item) => shoppingItemKey(item.name));
+		if (knownKeys.current === null) {
+			knownKeys.current = new Set(keys);
+			return;
+		}
+		const added = keys.filter((key) => !knownKeys.current?.has(key));
+		keys.forEach((key) => {
+			knownKeys.current?.add(key);
+		});
+		if (added.length === 0) {
+			return;
+		}
+		const motionMs = window.matchMedia(REDUCED_MOTION_MEDIA_QUERY).matches
+			? 0
+			: SHOPPING_ROW_MOTION_MS;
+		setEnteringKeys((current) => [...current, ...added]);
+		const timer = window.setTimeout(() => {
+			setEnteringKeys((current) =>
+				current.filter((key) => !added.includes(key)),
+			);
+		}, motionMs);
+		leaveTimers.current = [...leaveTimers.current, timer];
+	}, [items]);
+
 	const addTyped = (text: string) => {
 		splitShoppingText(text).forEach((piece) => {
 			stopLeaving(parseShoppingPiece(piece).name);
@@ -150,110 +180,47 @@ export function ShoppingListView() {
 		return () => window.removeEventListener("popstate", onPopState);
 	}, []);
 
-	const clearDrag = () => {
-		dragId.current = null;
-		dragOverId.current = null;
-		previewRef.current = null;
-		setPreviewItems(null);
-		setDraggingId(null);
-		setDropTargetId(null);
-	};
-
-	const finishDrag = () => {
-		const next = previewRef.current;
-		clearDrag();
-		if (!next) {
-			return;
-		}
-		const nextIds = next.map((item) => item.id);
-		const currentIds = items.map((item) => item.id);
-		if (JSON.stringify(nextIds) === JSON.stringify(currentIds)) {
-			return;
-		}
-		void reorder(nextIds);
-	};
-
-	useEffect(() => {
-		if (!draggingId) {
-			return;
-		}
-		const onPointerUp = () => {
-			finishDrag();
-		};
-		window.addEventListener("pointerup", onPointerUp);
-		window.addEventListener("pointercancel", onPointerUp);
-		return () => {
-			window.removeEventListener("pointerup", onPointerUp);
-			window.removeEventListener("pointercancel", onPointerUp);
-		};
-	}, [draggingId]);
-
 	const renderRows = (sectionItems: ShoppingItem[]) => (
-		<ul className="space-y-2">
-			{sectionItems.map((item, index) => (
-				<ShoppingListRow
-					key={shoppingItemKey(item.name)}
-					item={item}
-					index={index}
-					narrow={narrow}
-					isDragging={draggingId === item.id}
-					isDropTarget={dropTargetId === item.id && draggingId !== item.id}
-					isLeaving={leavingKeys.includes(shoppingItemKey(item.name))}
-					onCheckedChange={(checked) => {
-						if (checked) {
-							startLeaving(item.name);
-						} else {
-							stopLeaving(item.name);
-						}
-						void setChecked({ id: item.id, checked });
-					}}
-					onEdit={(text) => void editItem({ id: item.id, text })}
-					onDelete={() => void deleteItem(item.id)}
-					onBumpCount={() => void bumpCount(item.id)}
-					onMove={(toIndex) => void moveItem({ id: item.id, toIndex })}
-					onDragStart={(id) => {
-						dragId.current = id;
-						previewRef.current = items;
-						setPreviewItems(items);
-						setDraggingId(id);
-						setDropTargetId(id);
-					}}
-					onDragOver={(id) => {
-						const fromId = dragId.current;
-						if (!fromId || id === fromId) {
-							return;
-						}
-						dragOverId.current = id;
-						setDropTargetId(id);
-						const current = previewRef.current ?? items;
-						const fromItem = current.find((item) => item.id === fromId);
-						const toItem = current.find((item) => item.id === id);
-						if (!fromItem || !toItem || fromItem.checked !== toItem.checked) {
-							return;
-						}
-						const section = current.filter(
-							(item) => item.checked === fromItem.checked,
-						);
-						const toIndex = section.findIndex((item) => item.id === id);
-						if (toIndex === -1) {
-							return;
-						}
-						const moved = moveShoppingItem({
-							items: section,
-							id: fromId,
-							toIndex,
-						});
-						const next = reorderShoppingSection({
-							items: current,
-							checked: fromItem.checked,
-							orderedIds: moved.map((item) => item.id),
-						});
-						previewRef.current = next;
-						setPreviewItems(next);
-					}}
-					onDrop={finishDrag}
-				/>
-			))}
+		<ul className={draggingId ? "space-y-2 select-none" : "space-y-2"}>
+			{sectionItems.map((item, index) => {
+				const key = shoppingItemKey(item.name);
+				const drag = rowDragStyle({
+					id: item.id,
+					index,
+					checked: item.checked,
+				});
+				return (
+					<ShoppingDragSlot
+						key={key}
+						origin={drag.isDragging ? drag.origin : null}
+					>
+						<ShoppingListRow
+							item={item}
+							index={index}
+							narrow={narrow}
+							translateY={drag.translateY}
+							isDragging={drag.isDragging}
+							dragOrigin={drag.origin}
+							isEntering={enteringKeys.includes(key)}
+							isLeaving={leavingKeys.includes(key)}
+							onRowNode={registerRow}
+							onCheckedChange={(checked) => {
+								if (checked) {
+									startLeaving(item.name);
+								} else {
+									stopLeaving(item.name);
+								}
+								void setChecked({ id: item.id, checked });
+							}}
+							onEdit={(text) => void editItem({ id: item.id, text })}
+							onDelete={() => void deleteItem(item.id)}
+							onBumpCount={() => void bumpCount(item.id)}
+							onMove={(toIndex) => void moveItem({ id: item.id, toIndex })}
+							onDragStart={startDrag}
+						/>
+					</ShoppingDragSlot>
+				);
+			})}
 		</ul>
 	);
 
@@ -308,6 +275,28 @@ export function ShoppingListView() {
 				</div>
 			) : null}
 		</div>
+	);
+}
+
+/** Holds the dragged row's place in the list while the row follows the pointer */
+function ShoppingDragSlot({
+	origin,
+	children,
+}: {
+	origin: ShoppingDragOrigin | null;
+	children: ReactNode;
+}) {
+	return (
+		<>
+			{origin ? (
+				<li
+					aria-hidden
+					className="rounded-md border border-dashed border-border bg-muted/40"
+					style={{ height: origin.height }}
+				/>
+			) : null}
+			{children}
+		</>
 	);
 }
 

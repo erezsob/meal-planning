@@ -108,6 +108,10 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 			teaHandleBox.y + teaHandleBox.height / 2,
 		);
 		await page.mouse.down();
+		const teaRow = page.locator("[data-shopping-item-id]").filter({
+			has: page.getByRole("button", { name: "tea", exact: true }),
+		});
+		const teaBefore = await teaRow.boundingBox();
 		await page.mouse.move(
 			teaHandleBox.x + teaHandleBox.width / 2,
 			milkBox.y + milkBox.height / 2,
@@ -115,6 +119,17 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		);
 		const dragging = page.locator("[data-shopping-dragging]");
 		await expect(dragging).toBeVisible();
+		const teaDuring = await teaRow.boundingBox();
+		const pointerDelta =
+			milkBox.y +
+			milkBox.height / 2 -
+			(teaHandleBox.y + teaHandleBox.height / 2);
+		expect(
+			teaBefore &&
+				teaDuring &&
+				Math.abs(teaDuring.y - teaBefore.y - pointerDelta) < 8,
+		).toBeTruthy();
+		await expect(dragging).toHaveCSS("transform", /matrix/);
 		await page.mouse.up();
 		await expect(itemButtons.nth(0)).toHaveText("milk x 2");
 		await expect(itemButtons.nth(1)).toHaveText("tea");

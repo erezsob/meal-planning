@@ -4,9 +4,12 @@ import { Button } from "@/lib/components/button";
 import { Checkbox } from "@/lib/components/checkbox";
 import { Input } from "@/lib/components/input";
 import {
+	SHOPPING_DRAG_SCALE,
 	SHOPPING_LIST_LABELS,
+	SHOPPING_SWIPE_START_PX,
 	SHOPPING_SWIPE_THRESHOLD_PX,
 } from "@/lib/constants";
+import type { ShoppingDragOrigin } from "./useShoppingListDrag";
 import { shoppingItemDisplay, type ShoppingItem } from "@/lib/shoppingList";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +21,13 @@ interface ShoppingListRowProps {
 	onDelete: () => void;
 	onBumpCount: () => void;
 	onMove: (toIndex: number) => void;
-	onDragStart: (id: string) => void;
-	onDragOver: (id: string) => void;
-	onDrop: () => void;
+	onDragStart: (drag: { id: string; clientY: number }) => void;
+	onRowNode: (id: string, node: HTMLElement | null) => void;
 	index: number;
+	translateY: number;
 	isDragging: boolean;
-	isDropTarget: boolean;
+	dragOrigin: ShoppingDragOrigin | null;
+	isEntering: boolean;
 	isLeaving: boolean;
 }
 
@@ -39,11 +43,12 @@ export function ShoppingListRow({
 	onBumpCount,
 	onMove,
 	onDragStart,
-	onDragOver,
-	onDrop,
+	onRowNode,
 	index,
+	translateY,
 	isDragging,
-	isDropTarget,
+	dragOrigin,
+	isEntering,
 	isLeaving,
 }: ShoppingListRowProps) {
 	const display = shoppingItemDisplay(item);
@@ -51,7 +56,10 @@ export function ShoppingListRow({
 	const [draft, setDraft] = useState(display);
 	const [offsetX, setOffsetX] = useState(0);
 	const startX = useRef<number | null>(null);
-	const dragging = useRef(false);
+	const swiped = useRef(false);
+	const setRowNode = (node: HTMLLIElement | null) => {
+		onRowNode(item.id, node);
+	};
 
 	const confirmEdit = () => {
 		onEdit(draft);
@@ -60,18 +68,33 @@ export function ShoppingListRow({
 
 	return (
 		<li
+			ref={setRowNode}
 			data-shopping-item-id={item.id}
 			data-shopping-dragging={isDragging ? "" : undefined}
 			data-shopping-leaving={isLeaving ? "" : undefined}
+			style={
+				isDragging && dragOrigin
+					? {
+							top: dragOrigin.top,
+							left: dragOrigin.left,
+							width: dragOrigin.width,
+							transform: `translateY(${translateY}px) scale(${SHOPPING_DRAG_SCALE})`,
+						}
+					: {
+							transform:
+								translateY === 0 ? undefined : `translateY(${translateY}px)`,
+						}
+			}
 			className={cn(
-				"relative rounded-md border border-border bg-card",
+				"rounded-md border border-border bg-card",
 				isDragging
-					? "z-20 overflow-visible shadow-lg"
-					: "overflow-hidden transition-transform duration-200",
-				isLeaving
-					? "animate-out fade-out-0 slide-out-to-right-2 duration-200 motion-reduce:animate-none"
-					: "animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none",
-				isDropTarget && "ring-2 ring-ring",
+					? "fixed z-50 overflow-visible shadow-lg ring-2 ring-ring"
+					: "relative overflow-hidden transition-transform duration-150 motion-reduce:transition-none",
+				isDragging && "pointer-events-none",
+				isLeaving &&
+					"animate-out fade-out-0 slide-out-to-right-2 duration-200 motion-reduce:animate-none",
+				isEntering &&
+					"animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none",
 				offsetX < 0 && "bg-destructive/80",
 				offsetX > 0 && "bg-primary/30",
 			)}
@@ -79,11 +102,12 @@ export function ShoppingListRow({
 			<div
 				className={cn(
 					"flex items-center gap-2 bg-card px-2 py-2 transition-transform duration-200",
+					narrow && "touch-pan-y",
 					isDragging && "opacity-90",
 				)}
 				style={{ transform: `translateX(${offsetX}px)` }}
 				onPointerDown={(event) => {
-					if (!narrow || editing || dragging.current) {
+					if (!narrow || editing || isDragging) {
 						return;
 					}
 					if (
@@ -93,12 +117,18 @@ export function ShoppingListRow({
 						return;
 					}
 					startX.current = event.clientX;
+					swiped.current = false;
+					event.currentTarget.setPointerCapture(event.pointerId);
 				}}
 				onPointerMove={(event) => {
 					if (startX.current === null) {
 						return;
 					}
-					setOffsetX(event.clientX - startX.current);
+					const nextOffset = event.clientX - startX.current;
+					if (Math.abs(nextOffset) > SHOPPING_SWIPE_START_PX) {
+						swiped.current = true;
+					}
+					setOffsetX(nextOffset);
 				}}
 				onPointerUp={() => {
 					if (startX.current === null) {
@@ -123,39 +153,14 @@ export function ShoppingListRow({
 					size="icon-sm"
 					data-shopping-handle=""
 					aria-label={`${SHOPPING_LIST_LABELS.reorder} ${display}`}
-					className="touch-none cursor-grab active:cursor-grabbing"
+					className={cn(
+						"touch-none cursor-grab",
+						isDragging && "cursor-grabbing",
+					)}
 					onPointerDown={(event) => {
 						event.preventDefault();
 						event.currentTarget.setPointerCapture(event.pointerId);
-						dragging.current = true;
-						onDragStart(item.id);
-					}}
-					onPointerMove={(event) => {
-						if (!dragging.current) {
-							return;
-						}
-						const overId = document
-							.elementsFromPoint(event.clientX, event.clientY)
-							.map((node) =>
-								node
-									.closest("[data-shopping-item-id]")
-									?.getAttribute("data-shopping-item-id"),
-							)
-							.find((id) => id !== undefined && id !== item.id);
-						if (overId) {
-							onDragOver(overId);
-						}
-					}}
-					onPointerUp={() => {
-						if (!dragging.current) {
-							return;
-						}
-						dragging.current = false;
-						onDrop();
-					}}
-					onPointerCancel={() => {
-						dragging.current = false;
-						onDrop();
+						onDragStart({ id: item.id, clientY: event.clientY });
 					}}
 					onKeyDown={(event) => {
 						if (event.key === "ArrowUp") {
@@ -199,6 +204,10 @@ export function ShoppingListRow({
 							item.checked && "text-muted-foreground line-through",
 						)}
 						onClick={() => {
+							if (swiped.current) {
+								swiped.current = false;
+								return;
+							}
 							setDraft(display);
 							setEditing(true);
 						}}
