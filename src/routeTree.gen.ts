@@ -9,28 +9,10 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ShoppingRouteImport } from './routes/shopping'
-import { Route as LibraryRouteImport } from './routes/library'
-import { Route as HistoryRouteImport } from './routes/history'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PlansArchiveRouteImport } from './routes/plans.archive'
 import { Route as PlansArchiveIdRouteImport } from './routes/plans.archive_.$id'
 
-const ShoppingRoute = ShoppingRouteImport.update({
-  id: '/shopping',
-  path: '/shopping',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LibraryRoute = LibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryRoute = HistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -49,88 +31,36 @@ const PlansArchiveIdRoute = PlansArchiveIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/history': typeof HistoryRoute
-  '/library': typeof LibraryRoute
-  '/shopping': typeof ShoppingRoute
   '/plans/archive': typeof PlansArchiveRoute
   '/plans/archive/$id': typeof PlansArchiveIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/history': typeof HistoryRoute
-  '/library': typeof LibraryRoute
-  '/shopping': typeof ShoppingRoute
   '/plans/archive': typeof PlansArchiveRoute
   '/plans/archive/$id': typeof PlansArchiveIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/history': typeof HistoryRoute
-  '/library': typeof LibraryRoute
-  '/shopping': typeof ShoppingRoute
   '/plans/archive': typeof PlansArchiveRoute
   '/plans/archive_/$id': typeof PlansArchiveIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/history'
-    | '/library'
-    | '/shopping'
-    | '/plans/archive'
-    | '/plans/archive/$id'
+  fullPaths: '/' | '/plans/archive' | '/plans/archive/$id'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/history'
-    | '/library'
-    | '/shopping'
-    | '/plans/archive'
-    | '/plans/archive/$id'
-  id:
-    | '__root__'
-    | '/'
-    | '/history'
-    | '/library'
-    | '/shopping'
-    | '/plans/archive'
-    | '/plans/archive_/$id'
+  to: '/' | '/plans/archive' | '/plans/archive/$id'
+  id: '__root__' | '/' | '/plans/archive' | '/plans/archive_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  HistoryRoute: typeof HistoryRoute
-  LibraryRoute: typeof LibraryRoute
-  ShoppingRoute: typeof ShoppingRoute
   PlansArchiveRoute: typeof PlansArchiveRoute
   PlansArchiveIdRoute: typeof PlansArchiveIdRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/shopping': {
-      id: '/shopping'
-      path: '/shopping'
-      fullPath: '/shopping'
-      preLoaderRoute: typeof ShoppingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/library': {
-      id: '/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history': {
-      id: '/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof HistoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/': {
       id: '/'
       path: '/'
@@ -157,9 +87,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  HistoryRoute: HistoryRoute,
-  LibraryRoute: LibraryRoute,
-  ShoppingRoute: ShoppingRoute,
   PlansArchiveRoute: PlansArchiveRoute,
   PlansArchiveIdRoute: PlansArchiveIdRoute,
 }

@@ -1,13 +1,11 @@
 # Sick Meals
 
-Weekly meal planning app with a simple week-plan grid, recipe library, and shopping support.
+Weekly meal planning app with a simple week-plan grid.
 
 ## Features
 
 - **Week Plan** - simple Sat-Friday free-text planning grid with grocery notes
-- **Recipe Library** - dish management with ingredients, tags, servings
-- **Meal Logging & History** - flexible logging by date and meal slot with historical browsing
-- **Shopping List** - ingredient aggregation from planned dish data
+- **Past plans** - read-only archive of previous weekly and custom plans
 
 ## Tech Stack
 
@@ -25,9 +23,6 @@ pnpm install
 
 # Start dev servers (Vite + Convex)
 pnpm dev
-
-# Seed sample dishes
-pnpm seed
 ```
 
 Requires `VITE_CONVEX_URL` env var (set automatically by `convex dev`).
@@ -39,18 +34,17 @@ Requires `VITE_CONVEX_URL` env var (set automatically by `convex dev`).
 | `pnpm dev`         | Start Vite + Convex dev servers |
 | `pnpm build`       | Production build                |
 | `pnpm deploy`      | Deploy to Cloudflare Workers    |
-| `pnpm lint`        | Biome lint check                |
+| `pnpm lint`        | Lint check                      |
 | `pnpm types:check` | TypeScript check                |
 | `pnpm test`        | Run tests                       |
 | `pnpm test:e2e`    | Playwright smoke (dev server)   |
-| `pnpm seed`        | Seed sample dishes              |
 
 ## Project Structure
 
 ```
 convex/          # Backend schema + functions
 lib/             # Shared utils + UI primitives
-src/routes/      # File-based routes (/, /library, /shopping)
+src/routes/      # File-based routes (/, /plans/archive)
 src/components/  # Feature components
 .docs/           # Project documentation
 ```

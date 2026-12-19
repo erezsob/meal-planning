@@ -2,12 +2,10 @@ import { expect, test } from "@playwright/test";
 import { openHydratedWeekPlan } from "./open-week-plan";
 
 /**
- * Opens the main routes against the current dev deployment.
+ * Opens the week plan and past-plan routes against the current dev deployment.
  * Does not seed. Fails when a route shows an error heading or an alert.
  */
 test("main routes open", async ({ page }) => {
-	const nav = page.getByRole("navigation", { name: "Main" });
-
 	await openHydratedWeekPlan(page);
 	await expect(page.getByRole("alert")).toHaveCount(0);
 
@@ -27,26 +25,4 @@ test("main routes open", async ({ page }) => {
 		).toHaveCount(0);
 		await expect(page.getByRole("alert")).toHaveCount(0);
 	}
-
-	await nav.getByRole("link", { name: "Library" }).click();
-	await expect(
-		page.getByRole("heading", {
-			level: 1,
-			name: "Recipe Library",
-			exact: true,
-		}),
-	).toBeVisible();
-	await expect(page.getByRole("alert")).toHaveCount(0);
-
-	await page.goto("/shopping");
-	await expect(
-		page.getByRole("heading", { level: 1, name: "Shopping List", exact: true }),
-	).toBeVisible();
-	await expect(page.getByRole("alert")).toHaveCount(0);
-
-	await nav.getByRole("link", { name: "History" }).click();
-	await expect(
-		page.getByRole("heading", { level: 1, name: "History", exact: true }),
-	).toBeVisible();
-	await expect(page.getByRole("alert")).toHaveCount(0);
 });

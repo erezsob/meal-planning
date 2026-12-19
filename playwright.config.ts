@@ -4,8 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 const DEV_SERVER_ORIGIN = "http://localhost:3213";
 
 /**
- * Smoke reuses `pnpm dev` on port 3213.
- * globalSetup wipes that dev deployment before the suite.
+ * Smoke reuses Vite on port 3213.
+ * globalSetup starts Convex when needed and wipes the dev deployment.
  */
 export default defineConfig({
 	testDir: "e2e",
@@ -31,7 +31,7 @@ export default defineConfig({
 		},
 	],
 	webServer: {
-		command: "pnpm dev",
+		command: "pnpm dev:vite",
 		url: DEV_SERVER_ORIGIN,
 		reuseExistingServer: true,
 		timeout: 120_000,

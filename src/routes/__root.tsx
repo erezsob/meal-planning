@@ -8,7 +8,6 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { ToastProvider } from "@/lib/components/toast";
 import { PWA_DOCUMENT_INSTALL_SURFACE } from "@/lib/pwaInstallSurface";
 import { Header } from "../components/Header";
 
@@ -65,14 +64,12 @@ export const Route = createRootRouteWithContext<{
 
 function RootLayout() {
 	return (
-		<ToastProvider>
-			<div className="min-h-screen bg-gray-950 text-gray-100">
-				<Header />
-				<main className="max-w-7xl mx-auto px-4 py-6">
-					<Outlet />
-				</main>
-			</div>
-		</ToastProvider>
+		<div className="min-h-screen bg-gray-950 text-gray-100">
+			<Header />
+			<main className="max-w-7xl mx-auto px-4 py-6">
+				<Outlet />
+			</main>
+		</div>
 	);
 }
 

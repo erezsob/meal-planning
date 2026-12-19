@@ -15,30 +15,6 @@ export type DbError =
 	| { readonly type: "TIMEOUT"; readonly message: string };
 
 /**
- * Meal planning operation errors
- */
-export type MealPlanError =
-	| {
-			readonly type: "DISH_NOT_FOUND";
-			readonly message: string;
-			readonly dishId: string;
-	  }
-	| {
-			readonly type: "INSUFFICIENT_SERVINGS";
-			readonly message: string;
-			readonly available: number;
-			readonly requested: number;
-	  }
-	| {
-			readonly type: "MEAL_CONFLICT";
-			readonly message: string;
-			readonly day: string;
-			readonly mealType: string;
-	  }
-	| { readonly type: "INVALID_DATE"; readonly message: string }
-	| { readonly type: "INVALID_LOG_MEAL_INPUT"; readonly message: string };
-
-/**
  * Wait/timeout operation errors
  */
 export type WaitError =
@@ -82,54 +58,6 @@ export const dbTimeout = (
 	message = "Database operation timed out",
 ): DbError => ({
 	type: "TIMEOUT",
-	message,
-});
-
-/**
- * Creates a DISH_NOT_FOUND error
- */
-export const dishNotFound = (dishId: string): MealPlanError => ({
-	type: "DISH_NOT_FOUND",
-	message: `Dish not found: ${dishId}`,
-	dishId,
-});
-
-/**
- * Creates an INSUFFICIENT_SERVINGS error
- */
-export const insufficientServings = (
-	available: number,
-	requested: number,
-): MealPlanError => ({
-	type: "INSUFFICIENT_SERVINGS",
-	message: `Only ${available} servings available, ${requested} requested`,
-	available,
-	requested,
-});
-
-/**
- * Creates a MEAL_CONFLICT error
- */
-export const mealConflict = (day: string, mealType: string): MealPlanError => ({
-	type: "MEAL_CONFLICT",
-	message: `Meal already exists for ${mealType} on ${day}`,
-	day,
-	mealType,
-});
-
-/**
- * Creates an INVALID_DATE error
- */
-export const invalidDate = (message: string): MealPlanError => ({
-	type: "INVALID_DATE",
-	message,
-});
-
-/**
- * Creates an INVALID_LOG_MEAL_INPUT error
- */
-export const invalidLogMealInput = (message: string): MealPlanError => ({
-	type: "INVALID_LOG_MEAL_INPUT",
 	message,
 });
 
@@ -211,23 +139,6 @@ export const isDbError = (error: unknown): error is DbError =>
 	["DB_NOT_READY", "QUERY_FAILED", "TIMEOUT"].includes(
 		(error as { type: string }).type,
 	);
-
-/**
- * Type guard for MealPlanError
- */
-export const isMealPlanError = (error: unknown): error is MealPlanError =>
-	typeof error === "object" &&
-	error !== null &&
-	"type" in error &&
-	"message" in error &&
-	typeof error.message === "string" &&
-	[
-		"DISH_NOT_FOUND",
-		"INSUFFICIENT_SERVINGS",
-		"MEAL_CONFLICT",
-		"INVALID_DATE",
-		"INVALID_LOG_MEAL_INPUT",
-	].includes((error as { type: string }).type);
 
 /**
  * Type guard for WaitError

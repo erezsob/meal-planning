@@ -13,9 +13,9 @@ After changing routes, components, or global styles, verify with Playwright befo
 ## Playwright first
 
 1. Convex is up. `pnpm dev` starts Vite on http://localhost:3213 and `convex dev` when that server is not already running.
-2. `pnpm test:e2e`. This wipes the dev deployment, then runs the suite. Run `pnpm seed` afterward only when a later check needs dishes.
+2. `pnpm test:e2e`. This wipes the dev deployment, then runs the suite.
 
-The command reuses `pnpm dev` on http://localhost:3213 when that server is already running. Otherwise it starts one. The smoke spec is `e2e/app-smoke.spec.ts`. It opens the week plan, past plans (and one archived plan when a link is there), the recipe library, the shopping list, and history.
+The command reuses `pnpm dev` on http://localhost:3213 when that server is already running. Otherwise it starts one. The smoke spec is `e2e/app-smoke.spec.ts`. It opens the week plan and past plans (and one archived plan when a link is there).
 
 When the smoke does not exercise the change, add or extend a Playwright spec for that flow and run it. That spec is the verification. Keep edge cases that are not a user journey in Vitest.
 

@@ -8,11 +8,8 @@
  * @module
  */
 
-import type * as dishes from "../dishes.js";
-import type * as mealPlans from "../mealPlans.js";
 import type * as planSections from "../planSections.js";
 import type * as seed from "../seed.js";
-import type * as shoppingList from "../shoppingList.js";
 
 import type {
   ApiFromModules,
@@ -21,11 +18,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  dishes: typeof dishes;
-  mealPlans: typeof mealPlans;
   planSections: typeof planSections;
   seed: typeof seed;
-  shoppingList: typeof shoppingList;
 }>;
 
 /**

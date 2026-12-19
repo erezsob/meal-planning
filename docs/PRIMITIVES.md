@@ -70,41 +70,31 @@ Each entry is an **agent decision card**: location, use when, do not use when, c
 | **Skeleton**                                               | Loading placeholders inside components                | —                                     | Canonical                           |
 | **Checkbox**                                               | Boolean toggles with label                            | Single-select from many options       | Canonical (narrow)                  |
 | **Tabs**                                                   | Segmented content switching                           | Inline tab UIs built with raw buttons | Canonical (narrow)                  |
-| **Sheet**                                                  | Mobile drawer / side panel                            | Desktop inline nav                    | Canonical (Header mobile nav)       |
-| **Toast** / `useToast`                                     | Brief success/error feedback                          | Persistent notifications              | Canonical (app adapter, not Sonner) |
+| **Sheet**                                                  | Mobile drawer / side panel                            | Desktop inline nav                    | Canonical (available; unused)       |
+| **Toast** / `useToast`                                     | Brief success/error feedback                          | Persistent notifications              | Canonical (available; unused)       |
 
 **Dependency (Boundary):** shadcn **new-york** style on Radix primitives via `components.json`. Do not catalog every export — unused today: `CardHeader`, `CardTitle`, `DialogTrigger`, `SheetTrigger`, etc.
 
 ### Domain reusables — `src/components/`
 
-| Component                           | Location                           | Use when                                    | Do not use when            | Status                      |
-| ----------------------------------- | ---------------------------------- | ------------------------------------------- | -------------------------- | --------------------------- |
-| **TagList**                         | `TagBadge.tsx`                     | Dish dietary/nutrition tags with truncation | Non-dish tags              | Canonical                   |
-| **DishCard** / **DishCardSkeleton** | `DishCard.tsx`                     | Library grid item for a Convex dish         | Generic cards              | Canonical                   |
-| **Header**                          | `Header.tsx`                       | App shell nav + global "Log meal" entry     | Inside feature views       | Canonical                   |
-| **LogMealModal**                    | `log/LogMealModal.tsx`             | Global/history meal logging                 | Inline forms without modal | Canonical                   |
-| **MealActionModal**                 | `meal/MealActionModal.tsx`         | Edit/delete on a logged meal                | Plan-grid editing          | Canonical                   |
-| **WeekPlanCellEditor**              | `week-plan/WeekPlanCellEditor.tsx` | Inline editable plan cells with linkify     | Outside week plan          | Canonical                   |
-| **WeekHeader**                      | `shopping/WeekHeader.tsx`          | Week prev/next/today navigation             | Non-week-scoped pages      | Candidate (single consumer) |
+| Component              | Location                           | Use when                                    | Do not use when      | Status    |
+| ---------------------- | ---------------------------------- | ------------------------------------------- | -------------------- | --------- |
+| **Header**             | `Header.tsx`                       | App shell brand linking back to the week plan | Inside feature views | Canonical |
+| **WeekPlanCellEditor** | `week-plan/WeekPlanCellEditor.tsx` | Inline editable plan cells with linkify     | Outside week plan    | Canonical |
 
 **Router link as button (Canonical):** `cn(buttonVariants({ … }))` + TanStack `Link` — see `WeekPlanToolbar.tsx`, `ArchivedPlansView.tsx`.
 
 **Route skeleton (Canonical):** export `<Feature>ViewSkeleton` from feature barrel; wrap route in `<Suspense fallback={…}>`.
 
-**Domain badge (Canonical):** shadcn `Badge` wrapper + color map from `@/lib/constants` — model: `TagBadge.tsx`.
-
 ### Legacy / candidate UI
 
-| Item                               | Issue                                                             | Canonical alternative                                             |
-| ---------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **DishSelector**                   | Zero production imports                                           | Wire into log/week plan or merge with `LogMealForm` library panel |
-| **StatusBadge**, **LeftoverBadge** | Tests only; never rendered                                        | Wire to history/plan UI or remove                                 |
-| Raw `<button>` + bespoke Tailwind  | `DishCard`, `LogMealForm` tabs, `WeekPlanCellEditor` display mode | shadcn `Button` or `buttonVariants`                               |
-| Hand-rolled tabs                   | `LogMealForm.tsx`, `DishSelector.tsx`                             | shadcn `Tabs` (see `ArchivedPlansView`)                           |
-| Hand-rolled skeletons              | Several `*ViewSkeleton` components                                | shadcn `Skeleton` (see `ShoppingViewSkeleton`)                    |
-| Hardcoded palette                  | `gray-*`, `teal-*` in shell and badges                            | Semantic tokens                                                   |
+| Item                              | Issue                                           | Canonical alternative               |
+| --------------------------------- | ----------------------------------------------- | ----------------------------------- |
+| Raw `<button>` + bespoke Tailwind | `WeekPlanCellEditor` display mode               | shadcn `Button` or `buttonVariants` |
+| Hand-rolled skeletons             | Several `*ViewSkeleton` components              | shadcn `Skeleton`                   |
+| Hardcoded palette                 | `gray-*`, `teal-*` in shell                     | Semantic tokens                     |
 
-**Not primitives:** feature folders (`week-plan/`, `library/`, `shopping/`, `history/`) and archived plan views — compose from primitives above.
+**Not primitives:** feature folders (`week-plan/`) and archived plan views — compose from primitives above.
 
 ---
 
@@ -120,11 +110,9 @@ Each entry is an **agent decision card**: location, use when, do not use when, c
 | Writes             | `useMutation(api.*)` from `convex/react`     | Feature hooks and modals                                |
 | Router wiring      | `ConvexQueryClient` + `ConvexProvider`       | `src/router.tsx`                                        |
 | Pure transforms    | Immutable functions returning new values     | `lib/` (`weekPlan.ts`, `planSectionLifecycle.ts`, etc.) |
-| Fallible logic     | `Result<T,E>` from `@/lib/fp`                | `lib/logMealValidation.ts` (golden path)                |
-| Async UI boundary  | `tryCatchAsyncWithMessage`                   | Week plan saves, `LogMealModal`                         |
-| Sync I/O boundary  | `tryCatch` + `getOrElseResult`               | `ShoppingView` localStorage                             |
-| Types from backend | `FunctionReturnType<typeof api…>`            | `lib/mealPlanTypes.ts`                                  |
-| Constants          | Domain enums, labels, error strings          | `lib/constants.ts`                                      |
+| Fallible logic     | `Result<T,E>` from `@/lib/fp`                | `lib/fp.ts`                                             |
+| Async UI boundary  | `tryCatchAsyncWithMessage`                   | Week plan saves                                         |
+| Constants          | Domain labels, error strings                 | `lib/constants.ts`                                      |
 
 **Do not use:** `useQuery` from `convex/react` in production UI (README boilerplate only). Do not invent custom TanStack `queryKey`/`queryFn` for Convex data.
 
@@ -134,15 +122,11 @@ Each entry is an **agent decision card**: location, use when, do not use when, c
 
 Compact bounded-context map — inspect `convex/*.ts` for full API; do not treat this as an endpoint catalog.
 
-| Context                 | Responsibility                                                                          | Storage                                  | Public Convex module                                          | Frontend entry                                     |
-| ----------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------- |
-| **Week plan**           | Scratch-pad grid (weekdays, backlog, weekly rows, custom plan lines); archive lifecycle | `planSections`                           | `planSections.*`                                              | `useWeekPlan`, `WeekPlanView`, `ArchivedPlansView` |
-| **Recipe library**      | Dish CRUD, ingredients, tags                                                            | `dishes`                                 | `dishes.*`                                                    | `LibraryView`, `DishFormModal`, `LogMealForm`      |
-| **Log & history**       | Consumption records (eaten meals)                                                       | `mealPlans` (status=`eaten`)             | `mealPlans.logMeal`, `updateLog`, `getEatenHistory`, `remove` | `LogMealModal`, `HistoryView`, `MealActionModal`   |
-| **Calendar meal plans** | Dated slot-based planning, leftovers                                                    | `mealPlans` (status=`planned`/`skipped`) | `mealPlans.planMeal`, `getWeek`, `eatSlot`, …                 | **No active UI** — backend exists                  |
-| **Shopping**            | Derived ingredient aggregation for calendar week                                        | Read-only over `mealPlans` + `dishes`    | `shoppingList.getWeekShoppingList`                            | `ShoppingView`                                     |
+| Context       | Responsibility                                                                          | Storage        | Public Convex module | Frontend entry                                     |
+| ------------- | --------------------------------------------------------------------------------------- | -------------- | -------------------- | -------------------------------------------------- |
+| **Week plan** | Scratch-pad grid (weekdays, backlog, weekly rows, custom plan lines); archive lifecycle | `planSections` | `planSections.*`     | `useWeekPlan`, `WeekPlanView`, `ArchivedPlansView` |
 
-**Domain tension:** "Week plan" (scratch pad, no calendar dates) vs "Plan" (dated `mealPlans` records). v1 UI is week-plan-first; calendar `mealPlans` powers log, history, and shopping but not the home grid. See [GLOSSARY.md](../GLOSSARY.md).
+See [GLOSSARY.md](../GLOSSARY.md).
 
 ### Week plan sync pattern (Canonical)
 
@@ -155,19 +139,10 @@ Compact bounded-context map — inspect `convex/*.ts` for full API; do not treat
 
 ### Established but inconsistent
 
-| Pattern                                     | Gap                                            |
-| ------------------------------------------- | ---------------------------------------------- |
-| `Result<T,E>` in Convex handlers            | Only `assertLogMealInput`; rest throws `Error` |
-| `tryCatchAsyncWithMessage` on all mutations | Missing in `DishFormModal`, `MealActionModal`  |
-| Client-side validation before mutation      | `validateLogMealInput` server-only             |
-| Route-level data prefetch                   | No loaders; components subscribe in-view       |
-
-### Legacy / dormant — do not extend without explicit decision
-
-- Calendar meal-plan UI API (`getWeek`, `planMeal`, `eatSlot`, `getLeftoverSources`, …) — no wired UI
-- `DishSelector` leftover tab — no caller queries `getLeftoverSources`
-- `tasks` table — schema only, no functions
-- Shopping derived from calendar `mealPlans` — disconnected from week-plan scratch pad edits
+| Pattern                      | Gap                                          |
+| ---------------------------- | -------------------------------------------- |
+| `Result<T,E>` in Convex handlers | Plan-section handlers throw `Error`      |
+| Route-level data prefetch    | No loaders; components subscribe in-view     |
 
 ---
 
@@ -180,20 +155,19 @@ Compact bounded-context map — inspect `convex/*.ts` for full API; do not treat
 | File routes         | `src/routes/`           | New pages — thin shell delegating to view component |
 | Route tree          | `src/routeTree.gen.ts`  | Auto-generated; never edit                          |
 | Router factory      | `src/router.tsx`        | Convex + TanStack Query integration                 |
-| Root layout         | `src/routes/__root.tsx` | `ToastProvider`, `Header`, `Outlet`                 |
+| Root layout         | `src/routes/__root.tsx` | `Header`, `Outlet`                                      |
 | Suspense + skeleton | All route files         | `<Suspense fallback={<FeatureViewSkeleton />}>`     |
 
-**Routes:** `/` (week plan), `/library`, `/shopping`, `/history`, `/plans/archive`, `/plans/archive/$id`.
+**Routes:** `/` (week plan), `/plans/archive`, `/plans/archive/$id`.
 
 **Candidate:** archived detail route fetches inline; other routes fetch in views/hooks. No `beforeLoad`/`loader`/`errorComponent` anywhere.
 
 ### Providers (Canonical)
 
-| Provider                                  | Mounted in              | Purpose                              |
-| ----------------------------------------- | ----------------------- | ------------------------------------ |
-| `ConvexProvider`                          | `src/router.tsx`        | Real-time Convex client              |
-| `QueryClient` + `@convex-dev/react-query` | `src/router.tsx`        | Suspense queries via `convexQuery()` |
-| `ToastProvider`                           | `src/routes/__root.tsx` | Global toasts                        |
+| Provider                                  | Mounted in       | Purpose                              |
+| ----------------------------------------- | ---------------- | ------------------------------------ |
+| `ConvexProvider`                          | `src/router.tsx` | Real-time Convex client              |
+| `QueryClient` + `@convex-dev/react-query` | `src/router.tsx` | Suspense queries via `convexQuery()` |
 
 **Environment:** `import.meta.env.VITE_CONVEX_URL` — Convex endpoint.
 
@@ -202,11 +176,9 @@ Compact bounded-context map — inspect `convex/*.ts` for full API; do not treat
 | Pattern                                      | Used by                            | Status                                    |
 | -------------------------------------------- | ---------------------------------- | ----------------------------------------- |
 | `lib/fp.ts` Result utilities                 | All fallible lib logic             | Canonical (Boundary)                      |
-| `lib/errors.ts` domain errors                | Validation, meal plan errors       | Canonical                                 |
+| `lib/errors.ts` domain errors                | Generic DB and wait errors         | Canonical                                 |
 | `lib/constants.ts` user-facing error strings | Week plan saves                    | Canonical                                 |
 | Inline `role="alert"`                        | `WeekPlanView` save errors         | Candidate (week plan only)                |
-| Toast via `useToast`                         | `LogMealModal`                     | Candidate (log meal only)                 |
-| Fire-and-forget mutations                    | `DishFormModal`, `MealActionModal` | Legacy — adopt `tryCatchAsyncWithMessage` |
 
 **Not present:** global mutation error handler, route-level error boundaries.
 
@@ -222,7 +194,7 @@ Compact bounded-context map — inspect `convex/*.ts` for full API; do not treat
 | Browser smoke | `pnpm test:e2e` — `e2e/app-smoke.spec.ts`. Add a spec only for a new critical journey. |
 | UI verification | `.cursor/rules/ui-verification.mdc` — Playwright first; Chrome DevTools only when a spec cannot judge spacing, overflow, or motion |
 
-**Candidate:** default `TestWrapper` lacks `ConvexProvider`/`ToastProvider`; some tests wire providers ad hoc.
+**Candidate:** default `TestWrapper` lacks `ConvexProvider`; some tests wire providers ad hoc.
 
 ### PWA install surface (Candidate)
 
@@ -249,9 +221,7 @@ Document **frontend guardrails** and **backend enforcement** honestly. Client-si
 | Guardrail           | Mechanism                                      | Limit                                                   |
 | ------------------- | ---------------------------------------------- | ------------------------------------------------------- |
 | Tenancy (MVP)       | Hardcoded `HOUSEHOLD_ID` passed to all queries | Any client can pass any `householdId`                   |
-| Log meal form       | Disable submit on invalid input                | Does not call `validateLogMealInput` — server validates |
-| Archived plans UI   | Read-only presentation                         | Backend still writable if ID known                      |
-| Shopping checkboxes | `localStorage` per week                        | Client-only; not synced                                 |
+| Archived plans UI | Read-only presentation | Backend still writable if ID known |
 
 **Not present:** auth/session, route guards, RBAC, feature flags, CSP/security headers.
 
@@ -260,12 +230,12 @@ Document **frontend guardrails** and **backend enforcement** honestly. Client-si
 | Layer                    | What                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------ |
 | Schema validators        | Field types, enums, content shapes via `lib/weekPlanValidator.ts`                          |
-| Business rules (partial) | `assertLogMealInput` on log mutations; archived row filtering; section type checks on save |
+| Business rules (partial) | Archived row filtering; section type checks on save |
 | **Not enforced**         | Caller identity, household ownership on ID-based mutations                                 |
 
 ### Known gaps (not security — audit backlog)
 
-1. ID-based mutations lack household ownership checks (`planSections.save*`, `dishes.update/remove`, `mealPlans.*`)
+1. ID-based mutations lack household ownership checks (`planSections.save*`)
 2. `getArchived` not scoped to household — ID enumeration risk
 3. `householdId` is client-controlled on queries
 4. No Convex Auth / deployment rules
@@ -282,29 +252,21 @@ Human-owned migration and ownership decisions. Not prescriptions.
 
 - [ ] Add Convex Auth (or equivalent) before multi-household production use
 - [ ] Scope ID-based mutations and `getArchived` to authenticated household
-- [ ] Decide whether shopping checkboxes should sync to backend
 
 ### Data model
 
-- [ ] Resolve week-plan scratch pad vs calendar `mealPlans` relationship (ADR candidate)
-- [ ] Connect shopping list to week plan or document intentional separation
-- [ ] Retire or implement `tasks` table; wire or remove leftover/calendar planning UI
+- [ ] Keep `planSections` as the only persisted planning store unless a new domain is added
 
 ### UI consistency
 
-- [ ] Consolidate dish-picker UI (`DishSelector` vs `LogMealForm` library panel)
-- [ ] Wire or remove `StatusBadge`, `LeftoverBadge`
-- [ ] Unify error UX (inline alert vs toast vs silent) across features
-- [ ] Adopt `tryCatchAsyncWithMessage` in `DishFormModal`, `MealActionModal`
-- [ ] Migrate hand-rolled tabs/skeletons to shadcn primitives
+- [ ] Unify error UX across remaining week-plan surfaces
+- [ ] Migrate hand-rolled skeletons to shadcn primitives
 - [ ] Align icon library and theme rules with actual implementation (lucide vs remixicon, static dark vs `next-themes`)
-- [ ] Link `/shopping` in `Header` or document as intentional orphan
 
 ### Code organization
 
-- [ ] Move root-level shared components (`DishSelector`, badges) into feature folders or promote with proven reuse
-- [ ] Extend `Result` pattern in Convex handlers beyond log-meal path
-- [ ] Add `docs/adr/` entries for dual plan models and auth strategy
+- [ ] Extend `Result` pattern in Convex handlers
+- [ ] Add `docs/adr/` entries for auth strategy
 
 ### Enforcement (future)
 

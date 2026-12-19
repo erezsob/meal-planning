@@ -14,44 +14,24 @@ primitives:
       - components.json
     neighbors:
       - domain-ui-shared
-      - toast-feedback
 
   - id: domain-ui-shared
     group: surfaces
-    description: Cross-feature reusable UI — header, modals, cards, tags, cell editor
+    description: Cross-feature reusable UI — header and week-plan cell editor
     code:
       - src/components/Header.tsx
-      - src/components/DishCard.tsx
-      - src/components/TagBadge.tsx
-      - src/components/log/**
-      - src/components/meal/**
       - src/components/week-plan/WeekPlanCellEditor.tsx
-      - src/components/shopping/WeekHeader.tsx
     neighbors:
       - shadcn-ui
       - week-plan
-      - log-history
-      - recipe-library
-
-  - id: legacy-ui-candidates
-    group: surfaces
-    description: Shared UI with no or weak production use — do not copy into new code
-    code:
-      - src/components/DishSelector.tsx
-      - src/components/StatusBadge.tsx
-      - src/components/LeftoverBadge.tsx
-    neighbors:
-      - recipe-library
-      - domain-ui-shared
 
   - id: app-shell
     group: surfaces
-    description: Root layout, global header, ToastProvider mount point
+    description: Root layout and global header
     code:
       - src/routes/__root.tsx
     neighbors:
       - tanstack-routing
-      - toast-feedback
       - domain-ui-shared
       - pwa-install-surface
 
@@ -88,9 +68,6 @@ primitives:
     neighbors:
       - tanstack-routing
       - week-plan-api
-      - dishes-api
-      - meal-plans-api
-      - shopping-api
 
   - id: fp-error-handling
     group: platform
@@ -99,27 +76,16 @@ primitives:
       - lib/fp.ts
       - lib/errors.ts
     neighbors:
-      - meal-plans-api
       - week-plan-api
-
-  - id: toast-feedback
-    group: platform
-    description: Global toast provider and useToast hook
-    code:
-      - lib/components/toast.tsx
-    neighbors:
-      - app-shell
-      - log-history
 
   - id: constants-config
     group: platform
-    description: Domain enums, labels, error strings, HOUSEHOLD_ID, debounce timings
+    description: Domain labels, error strings, HOUSEHOLD_ID, debounce timings
     code:
       - lib/constants.ts
       - lib/weekPlanTypes.ts
     neighbors:
       - week-plan-api
-      - meal-plans-api
 
   - id: testing
     group: platform
@@ -149,14 +115,13 @@ primitives:
       - lib/weekPlanValidator.ts
     neighbors:
       - week-plan-api
-      - dishes-api
-      - meal-plans-api
 
   - id: week-plan-api
     group: storage
     description: planSections queries/mutations and week-plan domain transforms
     code:
       - convex/planSections.ts
+      - convex/seed.ts
       - lib/weekPlan.ts
       - lib/planSectionLifecycle.ts
       - lib/planSectionDisplay.ts
@@ -164,38 +129,6 @@ primitives:
     neighbors:
       - week-plan
       - convex-schema
-
-  - id: dishes-api
-    group: storage
-    description: Recipe library Convex CRUD and search
-    code:
-      - convex/dishes.ts
-      - convex/seed.ts
-    neighbors:
-      - recipe-library
-      - convex-schema
-
-  - id: meal-plans-api
-    group: storage
-    description: Calendar meal plans, log/history mutations, leftovers — backend for log/history/shopping; slot UI dormant
-    code:
-      - convex/mealPlans.ts
-      - lib/mealPlanTypes.ts
-      - lib/logMealValidation.ts
-    neighbors:
-      - log-history
-      - shopping-api
-      - convex-schema
-
-  - id: shopping-api
-    group: storage
-    description: Derived shopping list query over mealPlans and dishes
-    code:
-      - convex/shoppingList.ts
-      - lib/weekDates.ts
-    neighbors:
-      - shopping-list
-      - meal-plans-api
 
   # --- Domain (feature UI) ---
 
@@ -213,37 +146,6 @@ primitives:
       - week-plan-api
       - domain-ui-shared
 
-  - id: recipe-library
-    group: domain
-    description: Dish browse, create/edit modal, library route
-    code:
-      - src/components/library/**
-      - src/routes/library.tsx
-    neighbors:
-      - dishes-api
-      - domain-ui-shared
-
-  - id: log-history
-    group: domain
-    description: Eaten-meal history view and global log-meal flow
-    code:
-      - src/components/history/**
-      - src/routes/history.tsx
-    neighbors:
-      - meal-plans-api
-      - domain-ui-shared
-      - toast-feedback
-
-  - id: shopping-list
-    group: domain
-    description: Weekly shopping list UI with client-side checkbox persistence
-    code:
-      - src/components/shopping/**
-      - src/routes/shopping.tsx
-    neighbors:
-      - shopping-api
-      - meal-plans-api
-
 invariants:
   - id: household-scoping-mvp
     description: All data ops include householdId; MVP uses hardcoded HOUSEHOLD_ID — not authenticated isolation
@@ -252,21 +154,13 @@ invariants:
       - convex/**/*
 
   - id: schema-content-validation
-    description: Week plan and meal content must pass Convex validators before persist
+    description: Week plan content must pass Convex validators before persist
     code:
       - lib/weekPlanValidator.ts
       - convex/schema.ts
       - convex/planSections.ts
 
-  - id: log-meal-input-rules
-    description: Log meal requires exactly one of dishId or customName; no future dates
-    code:
-      - lib/logMealValidation.ts
-      - convex/mealPlans.ts
-
   - id: id-mutation-ownership-gap
     description: ID-based mutations lack household ownership checks — must be addressed before multi-tenant production
     code:
       - convex/planSections.ts
-      - convex/dishes.ts
-      - convex/mealPlans.ts

@@ -1,7 +1,7 @@
 {
   "name": "Sick Meals",
   "short_name": "Sick Meals",
-  "description": "Weekly meal planning app with recipe library and auto-generated shopping lists.",
+  "description": "Weekly meal planning app with a simple week-plan grid.",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#030712",
