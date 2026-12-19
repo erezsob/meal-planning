@@ -67,6 +67,8 @@ export function PlanTableBody({ children }: PlanTableBodyProps) {
 interface PlanTableCellProps {
 	children: ReactNode;
 	className?: string;
+	/** Active spreadsheet field — distinct from hover */
+	selected?: boolean;
 }
 
 export function PlanTableCell({ children, className }: PlanTableCellProps) {
@@ -81,11 +83,13 @@ export function PlanTableCell({ children, className }: PlanTableCellProps) {
 export function PlanTableEditorCell({
 	children,
 	className,
+	selected = false,
 }: PlanTableCellProps) {
 	return (
 		<td
 			className={cn(
 				"relative h-px max-w-0 align-top border border-table-border p-0 hover:bg-muted/30",
+				selected && "ring-2 ring-inset ring-ring",
 				className,
 			)}
 		>

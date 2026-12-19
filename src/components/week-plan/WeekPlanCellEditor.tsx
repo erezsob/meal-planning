@@ -10,7 +10,7 @@ import {
 	useState,
 } from "react";
 import { Textarea } from "@/lib/components/textarea";
-import { LINK_TOOLTIP_DELAY_MS } from "@/lib/constants";
+import { LINK_TOOLTIP_DELAY_MS, WEEK_PLAN_FIELD_ATTR } from "@/lib/constants";
 import {
 	isHttpUrl,
 	parseLinkifiedSegments,
@@ -22,6 +22,7 @@ import {
 	applyWeekPlanListKey,
 	type WeekPlanListEdit,
 } from "@/lib/weekPlanList";
+import { planTableTypedKey } from "./planTableSelection";
 import { WeekPlanLinkDialog } from "./WeekPlanLinkDialog";
 import { WeekPlanLinkTooltip } from "./WeekPlanLinkTooltip";
 
@@ -56,6 +57,10 @@ interface WeekPlanCellEditorProps {
 	minRows?: number;
 	/** Flush styling for use inside a bordered table */
 	embedded?: boolean;
+	/** Stable id for desktop table selection */
+	fieldId?: string;
+	/** Called when an embedded field is focused or clicked */
+	onSelect?: () => void;
 }
 
 const displayClassName = (hasValue: boolean, className?: string) =>
@@ -86,6 +91,35 @@ const startEditingOnKeyDown = (
 		event.preventDefault();
 		startEditing();
 	}
+};
+
+const startEmbeddedEditingOnKeyDown = ({
+	event,
+	startEditing,
+	onChange,
+}: {
+	event: KeyboardEvent;
+	startEditing: () => void;
+	onChange: (value: string) => void;
+}) => {
+	if (event.key === "Enter" || event.key === "F2") {
+		event.preventDefault();
+		startEditing();
+		return;
+	}
+
+	const typed = planTableTypedKey({
+		key: event.key,
+		metaKey: event.metaKey,
+		ctrlKey: event.ctrlKey,
+		altKey: event.altKey,
+		isComposing: event.nativeEvent.isComposing,
+	});
+	if (!typed) return;
+
+	event.preventDefault();
+	onChange(typed);
+	startEditing();
 };
 
 const focusNextTableCell = ({
@@ -157,6 +191,8 @@ export function WeekPlanCellEditor({
 	className,
 	minRows = 2,
 	embedded = false,
+	fieldId,
+	onSelect,
 }: WeekPlanCellEditorProps) {
 	const [isEditing, setIsEditing] = useState(false);
 	const [activeLinkStart, setActiveLinkStart] = useState<number | null>(null);
@@ -170,6 +206,8 @@ export function WeekPlanCellEditor({
 	const pendingSelectionRef = useRef<{ start: number; end: number } | null>(
 		null,
 	);
+	const displayButtonRef = useRef<HTMLButtonElement | null>(null);
+	const fieldAttr = fieldId ? { [WEEK_PLAN_FIELD_ATTR]: fieldId } : {};
 
 	const startEditing = () => {
 		setActiveLinkStart(null);
@@ -204,9 +242,14 @@ export function WeekPlanCellEditor({
 		};
 		onChange(event.target.value);
 	};
-	const stopEditing = () => {
+	const stopEditing = (restoreFocus = false) => {
 		setLinkSelection(null);
 		setIsEditing(false);
+		if (embedded && restoreFocus) {
+			requestAnimationFrame(() => {
+				displayButtonRef.current?.focus();
+			});
+		}
 	};
 
 	useEffect(() => {
@@ -278,8 +321,17 @@ export function WeekPlanCellEditor({
 			}
 		}
 
+		if (event.key === "Escape" && !linkSelection) {
+			event.preventDefault();
+			stopEditing(true);
+			return;
+		}
+
 		if (event.key === "Tab" && embedded && !linkSelection) {
-			focusNextTableCell({ event, onClose: stopEditing });
+			focusNextTableCell({
+				event,
+				onClose: () => stopEditing(false),
+			});
 		}
 	};
 
@@ -302,6 +354,7 @@ export function WeekPlanCellEditor({
 				<Textarea
 					ref={setTextareaRef}
 					data-week-plan-cell
+					{...fieldAttr}
 					aria-label={label}
 					value={value}
 					onChange={handleTextareaChange}
@@ -368,11 +421,21 @@ export function WeekPlanCellEditor({
 						{displayText}
 					</div>
 					<button
+						ref={displayButtonRef}
 						type="button"
 						data-week-plan-cell
+						{...fieldAttr}
 						aria-label={ariaLabel}
-						onClick={startEditing}
-						onFocus={startEditing}
+						onClick={() => onSelect?.()}
+						onDoubleClick={startEditing}
+						onFocus={() => onSelect?.()}
+						onKeyDown={(event) =>
+							startEmbeddedEditingOnKeyDown({
+								event,
+								startEditing,
+								onChange,
+							})
+						}
 						className="absolute inset-0 z-10 border-0 bg-transparent px-2 py-2 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-0"
 					/>
 				</>
@@ -394,6 +457,10 @@ export function WeekPlanCellEditor({
 
 	const handleTextClick = (event: MouseEvent<HTMLSpanElement>) => {
 		event.stopPropagation();
+		if (embedded) {
+			onSelect?.();
+			return;
+		}
 		startEditing();
 	};
 
@@ -437,7 +504,16 @@ export function WeekPlanCellEditor({
 				tabIndex={0}
 				className="pointer-events-auto whitespace-pre-wrap wrap-break-word"
 				onClick={handleTextClick}
-				onKeyDown={(event) => startEditingOnKeyDown(event, startEditing)}
+				onDoubleClick={embedded ? startEditing : undefined}
+				onKeyDown={(event) =>
+					embedded
+						? startEmbeddedEditingOnKeyDown({
+								event,
+								startEditing,
+								onChange,
+							})
+						: startEditingOnKeyDown(event, startEditing)
+				}
 			>
 				{segment.value}
 			</span>
@@ -448,12 +524,22 @@ export function WeekPlanCellEditor({
 		return (
 			<>
 				<button
+					ref={displayButtonRef}
 					type="button"
 					data-week-plan-cell
+					{...fieldAttr}
 					className="absolute inset-0 z-0 border-0 bg-transparent px-2 py-2 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-0"
 					aria-label={ariaLabel}
-					onClick={startEditing}
-					onFocus={startEditing}
+					onClick={() => onSelect?.()}
+					onDoubleClick={startEditing}
+					onFocus={() => onSelect?.()}
+					onKeyDown={(event) =>
+						startEmbeddedEditingOnKeyDown({
+							event,
+							startEditing,
+							onChange,
+						})
+					}
 				/>
 				<div className="relative z-10 px-2 py-2 text-left text-sm whitespace-pre-wrap wrap-break-word pointer-events-none [&_a]:pointer-events-auto">
 					{linkSegments}

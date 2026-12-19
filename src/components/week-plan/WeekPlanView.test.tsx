@@ -266,6 +266,7 @@ describe("WeekPlanView", () => {
 			name: /Custom plan dish/i,
 		});
 		fireEvent.click(customPlanDishButtons[0]);
+		fireEvent.keyDown(customPlanDishButtons[0], { key: "Enter" });
 		fireEvent.change(screen.getAllByLabelText(/Custom plan dish/i)[0], {
 			target: { value: "Sourdough" },
 		});
@@ -322,6 +323,7 @@ describe("WeekPlanView", () => {
 			name: /Saturday dish/i,
 		});
 		fireEvent.click(dishButtons[0]);
+		fireEvent.keyDown(dishButtons[0], { key: "Enter" });
 		fireEvent.change(screen.getAllByLabelText("Saturday dish")[0], {
 			target: { value: "Ribs" },
 		});
@@ -444,11 +446,14 @@ describe("WeekPlanView", () => {
 			.getByRole("heading", { name: "Previous week" })
 			.closest("section") as HTMLElement;
 
-		fireEvent.click(
-			within(previousWeekSection).getAllByRole("button", {
+		const previousSaturday = within(previousWeekSection).getAllByRole(
+			"button",
+			{
 				name: /Saturday dish/i,
-			})[0],
-		);
+			},
+		)[0];
+		fireEvent.click(previousSaturday);
+		fireEvent.keyDown(previousSaturday, { key: "Enter" });
 		fireEvent.change(
 			within(previousWeekSection).getAllByLabelText("Saturday dish")[0],
 			{
@@ -675,6 +680,7 @@ describe("WeekPlanView", () => {
 			name: /Saturday dish/i,
 		})[0];
 		fireEvent.click(topSaturdayButton);
+		fireEvent.keyDown(topSaturdayButton, { key: "Enter" });
 		fireEvent.change(
 			within(thisWeekSection as HTMLElement).getAllByLabelText(
 				"Saturday dish",
@@ -701,6 +707,7 @@ describe("WeekPlanView", () => {
 			previousWeekSection as HTMLElement,
 		).getAllByRole("button", { name: /Saturday dish/i })[0];
 		fireEvent.click(previousSaturdayButton);
+		fireEvent.keyDown(previousSaturdayButton, { key: "Enter" });
 		fireEvent.change(
 			within(previousWeekSection as HTMLElement).getAllByLabelText(
 				"Saturday dish",
@@ -768,5 +775,229 @@ describe("WeekPlanView", () => {
 			screen.getAllByRole("heading", { name: "Previous week" }),
 		).toHaveLength(1);
 		expect(screen.queryByText("Old ribs")).not.toBeInTheDocument();
+	});
+
+	const tableIn = (sectionName: string) =>
+		within(screen.getByRole("region", { name: sectionName })).getByRole(
+			"table",
+		);
+
+	it("selects a This week field on click without opening the editor", () => {
+		renderView();
+		const table = tableIn("This week");
+		fireEvent.click(
+			within(table).getByRole("button", { name: "Saturday dish (empty)" }),
+		);
+
+		expect(
+			within(table).queryByRole("textbox", { name: "Saturday dish" }),
+		).not.toBeInTheDocument();
+		expect(
+			within(table).getByRole("button", { name: "Saturday dish (empty)" }),
+		).toHaveFocus();
+	});
+
+	it("opens the editor from a selected field with double-click", () => {
+		renderView();
+		const table = tableIn("This week");
+		const field = within(table).getByRole("button", {
+			name: "Saturday dish (empty)",
+		});
+		fireEvent.click(field);
+		fireEvent.doubleClick(field);
+		expect(
+			within(table).getByRole("textbox", { name: "Saturday dish" }),
+		).toBeInTheDocument();
+	});
+
+	it("opens the editor from a selected field with F2", () => {
+		renderView();
+		const table = tableIn("This week");
+		const field = within(table).getByRole("button", {
+			name: "Saturday dish (empty)",
+		});
+		fireEvent.click(field);
+		fireEvent.keyDown(field, { key: "F2" });
+		expect(
+			within(table).getByRole("textbox", { name: "Saturday dish" }),
+		).toBeInTheDocument();
+	});
+
+	it("opens the editor from a selected field with Enter", () => {
+		renderView();
+		const table = tableIn("This week");
+		const field = within(table).getByRole("button", {
+			name: "Saturday dish (empty)",
+		});
+		fireEvent.click(field);
+		fireEvent.keyDown(field, { key: "Enter" });
+
+		expect(
+			within(table).getByRole("textbox", { name: "Saturday dish" }),
+		).toBeInTheDocument();
+	});
+
+	it("starts editing a selected field when typing", () => {
+		renderView();
+		const table = tableIn("This week");
+		const field = within(table).getByRole("button", {
+			name: "Saturday dish (empty)",
+		});
+		fireEvent.click(field);
+		fireEvent.keyDown(field, { key: "P" });
+
+		expect(
+			within(table).getByRole("textbox", { name: "Saturday dish" }),
+		).toHaveValue("P");
+	});
+
+	it("moves selection with arrows and Tab without opening the editor", () => {
+		renderView();
+		const table = tableIn("This week");
+		const dish = within(table).getByRole("button", {
+			name: "Saturday dish (empty)",
+		});
+		fireEvent.click(dish);
+		fireEvent.keyDown(dish, { key: "ArrowRight" });
+
+		expect(
+			within(table).getByRole("button", {
+				name: "Saturday grocery list (empty)",
+			}),
+		).toHaveFocus();
+		expect(within(table).queryByRole("textbox")).not.toBeInTheDocument();
+
+		fireEvent.keyDown(
+			within(table).getByRole("button", {
+				name: "Saturday grocery list (empty)",
+			}),
+			{ key: "Tab" },
+		);
+		expect(
+			within(table).getByRole("button", { name: "Sunday dish (empty)" }),
+		).toHaveFocus();
+	});
+
+	it("returns to the selected field on Escape without reverting saved text", () => {
+		renderView();
+		const table = tableIn("This week");
+		const field = within(table).getByRole("button", {
+			name: "Saturday dish (empty)",
+		});
+		fireEvent.click(field);
+		fireEvent.keyDown(field, { key: "Enter" });
+		fireEvent.change(
+			within(table).getByRole("textbox", { name: "Saturday dish" }),
+			{ target: { value: "Pasta" } },
+		);
+		fireEvent.keyDown(
+			within(table).getByRole("textbox", { name: "Saturday dish" }),
+			{ key: "Escape" },
+		);
+
+		expect(
+			within(table).queryByRole("textbox", { name: "Saturday dish" }),
+		).not.toBeInTheDocument();
+		expect(within(table).getByText("Pasta")).toBeInTheDocument();
+	});
+
+	it("clears a selected field with Delete and saves", async () => {
+		vi.useFakeTimers();
+		(useSuspenseQuery as Mock).mockReturnValue({
+			data: {
+				...singleGridHome,
+				mainGrids: [
+					{
+						...singleGridHome.mainGrids[0],
+						content: {
+							...createDefaultMainGridContent(),
+							weekdays: {
+								...createDefaultMainGridContent().weekdays,
+								saturday: { dish: "Pasta", grocery: "" },
+							},
+						},
+					},
+				],
+			},
+		});
+		renderView();
+		const table = tableIn("This week");
+		const field = within(table).getByRole("button", { name: "Saturday dish" });
+		fireEvent.click(field);
+		fireEvent.keyDown(field, { key: "Delete" });
+
+		expect(
+			within(table).getByRole("button", { name: "Saturday dish (empty)" }),
+		).toBeInTheDocument();
+
+		await vi.advanceTimersByTimeAsync(WEEK_PLAN_SAVE_DEBOUNCE_MS);
+		expect(mockSaveMain).toHaveBeenCalled();
+	});
+
+	it("selects custom plan and Previous week fields without opening the editor", () => {
+		(useSuspenseQuery as Mock).mockReturnValue({ data: stackedGridHome });
+		renderView();
+
+		fireEvent.click(
+			within(tableIn("Previous week")).getByRole("button", {
+				name: "Saturday dish",
+			}),
+		);
+		expect(
+			within(tableIn("Previous week")).queryByRole("textbox"),
+		).not.toBeInTheDocument();
+
+		fireEvent.click(
+			within(tableIn("Custom plans")).getByRole("button", {
+				name: "Custom plan name (empty)",
+			}),
+		);
+		expect(
+			within(tableIn("Custom plans")).queryByRole("textbox"),
+		).not.toBeInTheDocument();
+	});
+
+	it("copies and pastes selected field text", async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		const readText = vi.fn().mockResolvedValue("Sunday roast\nwith veg");
+		Object.defineProperty(navigator, "clipboard", {
+			configurable: true,
+			value: { writeText, readText },
+		});
+		(useSuspenseQuery as Mock).mockReturnValue({
+			data: {
+				...singleGridHome,
+				mainGrids: [
+					{
+						...singleGridHome.mainGrids[0],
+						content: {
+							...createDefaultMainGridContent(),
+							weekdays: {
+								...createDefaultMainGridContent().weekdays,
+								saturday: { dish: "Pasta", grocery: "" },
+							},
+						},
+					},
+				],
+			},
+		});
+		renderView();
+		const table = tableIn("This week");
+		const saturday = within(table).getByRole("button", {
+			name: "Saturday dish",
+		});
+		fireEvent.click(saturday);
+		fireEvent.keyDown(saturday, { key: "c", metaKey: true });
+		expect(writeText).toHaveBeenCalledWith("Pasta");
+
+		const sunday = within(table).getByRole("button", {
+			name: "Sunday dish (empty)",
+		});
+		fireEvent.click(sunday);
+		fireEvent.keyDown(sunday, { key: "v", metaKey: true });
+		expect(
+			await within(table).findByRole("button", { name: "Sunday dish" }),
+		).toBeInTheDocument();
+		expect(within(table).getByText(/Sunday roast/)).toBeInTheDocument();
 	});
 });

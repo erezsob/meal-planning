@@ -16,6 +16,10 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+const openEmbeddedEditor = (name: string) => {
+	fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+};
+
 describe("WeekPlanCellEditor", () => {
 	it("renders a focusable cell button in embedded table mode", () => {
 		render(
@@ -33,7 +37,7 @@ describe("WeekPlanCellEditor", () => {
 		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 	});
 
-	it("opens edit mode when an embedded cell receives focus", () => {
+	it("does not open edit mode when an embedded cell receives focus", () => {
 		render(
 			<WeekPlanCellEditor
 				embedded
@@ -45,6 +49,40 @@ describe("WeekPlanCellEditor", () => {
 
 		fireEvent.focus(screen.getByRole("button", { name: "Monday dish" }));
 
+		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+	});
+
+	it("opens edit mode when Enter is pressed on an embedded cell", () => {
+		render(
+			<WeekPlanCellEditor
+				embedded
+				label="Monday dish"
+				value="Pasta"
+				onChange={vi.fn()}
+			/>,
+		);
+
+		openEmbeddedEditor("Monday dish");
+
+		expect(screen.getByLabelText("Monday dish")).toBeInTheDocument();
+	});
+
+	it("replaces embedded cell text when typing starts from display mode", () => {
+		const onChange = vi.fn();
+		render(
+			<WeekPlanCellEditor
+				embedded
+				label="Monday dish"
+				value="Pasta"
+				onChange={onChange}
+			/>,
+		);
+
+		fireEvent.keyDown(screen.getByRole("button", { name: "Monday dish" }), {
+			key: "R",
+		});
+
+		expect(onChange).toHaveBeenCalledWith("R");
 		expect(screen.getByLabelText("Monday dish")).toBeInTheDocument();
 	});
 
@@ -105,8 +143,7 @@ describe("WeekPlanCellEditor", () => {
 			/>,
 		);
 
-		const displayCell = screen.getByRole("button", { name: "Monday dish" });
-		fireEvent.focus(displayCell);
+		openEmbeddedEditor("Monday dish");
 
 		const textarea = screen.getByLabelText("Monday dish");
 		expect(textarea).toHaveClass("px-2");
@@ -123,7 +160,7 @@ describe("WeekPlanCellEditor", () => {
 			/>,
 		);
 
-		fireEvent.focus(screen.getByRole("button", { name: "Monday dish" }));
+		openEmbeddedEditor("Monday dish");
 
 		const textarea = screen.getByLabelText(
 			"Monday dish",
@@ -153,9 +190,7 @@ describe("WeekPlanCellEditor", () => {
 		};
 
 		render(<StatefulCell />);
-		fireEvent.focus(
-			screen.getByRole("button", { name: "Monday grocery list" }),
-		);
+		openEmbeddedEditor("Monday grocery list");
 
 		const textarea = screen.getByLabelText(
 			"Monday grocery list",
@@ -190,9 +225,7 @@ describe("WeekPlanCellEditor", () => {
 			/>,
 		);
 
-		fireEvent.focus(
-			screen.getByRole("button", { name: "Monday grocery list" }),
-		);
+		openEmbeddedEditor("Monday grocery list");
 
 		expect(
 			(screen.getByLabelText("Monday grocery list") as HTMLTextAreaElement)
@@ -212,9 +245,7 @@ describe("WeekPlanCellEditor", () => {
 			/>,
 		);
 
-		fireEvent.focus(
-			screen.getByRole("button", { name: "Monday grocery list" }),
-		);
+		openEmbeddedEditor("Monday grocery list");
 
 		expect(
 			(screen.getByLabelText("Monday grocery list") as HTMLTextAreaElement)
@@ -237,9 +268,7 @@ describe("WeekPlanCellEditor", () => {
 
 		render(<StatefulCell />);
 
-		fireEvent.focus(
-			screen.getByRole("button", { name: "Monday grocery list" }),
-		);
+		openEmbeddedEditor("Monday grocery list");
 		fireEvent.change(screen.getByLabelText("Monday grocery list"), {
 			target: { value: "eggs\nmilk\nbread" },
 		});
@@ -276,11 +305,16 @@ describe("WeekPlanCellEditor", () => {
 			</table>,
 		);
 
-		fireEvent.focus(screen.getByRole("button", { name: "Monday dish" }));
+		openEmbeddedEditor("Monday dish");
 		const dishInput = screen.getByLabelText("Monday dish");
 		fireEvent.keyDown(dishInput, { key: "Tab" });
 
-		expect(screen.getByLabelText("Monday grocery list")).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Monday grocery list" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("textbox", { name: "Monday grocery list" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("enters edit mode when clicking display area", () => {

@@ -1,14 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { openHydratedWeekPlan } from "./open-week-plan";
 
 /**
  * Continues a list in This week's Sunday dish, then writes the original text back.
  * The display button is focused and activated with Enter so the textarea stays open.
  */
 test("week plan list continues on Enter", async ({ page }) => {
-	await page.goto("/");
-	await expect(
-		page.getByRole("heading", { level: 1, name: "Weekly plan", exact: true }),
-	).toBeVisible();
+	await openHydratedWeekPlan(page);
 
 	const table = page
 		.getByRole("region", { name: "This week" })

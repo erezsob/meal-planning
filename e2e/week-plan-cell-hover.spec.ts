@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openHydratedWeekPlan } from "./open-week-plan";
 
 /**
  * A short week-plan cell in a tall row must stay hoverable across the whole cell.
@@ -7,10 +8,7 @@ import { expect, test } from "@playwright/test";
 test("short cell in a tall row is hoverable below the first line", async ({
 	page,
 }) => {
-	await page.goto("/");
-	await expect(
-		page.getByRole("heading", { level: 1, name: "Weekly plan", exact: true }),
-	).toBeVisible();
+	await openHydratedWeekPlan(page);
 
 	const table = page
 		.getByRole("region", { name: "This week" })
@@ -81,10 +79,7 @@ test("short cell in a tall row is hoverable below the first line", async ({
 });
 
 test("active cell editor stays inside its row", async ({ page }) => {
-	await page.goto("/");
-	await expect(
-		page.getByRole("heading", { level: 1, name: "Weekly plan", exact: true }),
-	).toBeVisible();
+	await openHydratedWeekPlan(page);
 
 	const table = page
 		.getByRole("region", { name: "This week" })

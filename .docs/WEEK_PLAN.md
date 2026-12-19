@@ -34,7 +34,7 @@ See [GLOSSARY.md](../GLOSSARY.md) for domain terminology.
 | Persistence             | Convex `planSections` — stacked main grids + custom plans; archive history |
 | Clear plan              | Button with confirmation — wipes all cells                     |
 | Cross-device            | Automatic via Convex real-time sync                            |
-| Cell editing            | Multiline textarea; debounced auto-save (~300ms)               |
+| Cell editing            | Desktop tables: click selects; typing starts editing and replaces the field; Enter, F2, or double-click opens the existing text. Mobile cards stay tap-to-edit. Debounced auto-save (~300ms). In-field typing, lists, and links are unchanged. |
 | Cell display            | Plain text; auto-link `https://…` URLs when not editing        |
 | Near future             | Markdown editor for `[label](url)` (hide long URLs)            |
 | Desktop layout          | 3-column table (Date \| Dish \| Grocery List)                  |

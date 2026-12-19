@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openHydratedWeekPlan } from "./open-week-plan";
 
 /**
  * Opens the main routes against the current dev deployment.
@@ -7,10 +8,7 @@ import { expect, test } from "@playwright/test";
 test("main routes open", async ({ page }) => {
 	const nav = page.getByRole("navigation", { name: "Main" });
 
-	await page.goto("/");
-	await expect(
-		page.getByRole("heading", { level: 1, name: "Weekly plan", exact: true }),
-	).toBeVisible();
+	await openHydratedWeekPlan(page);
 	await expect(page.getByRole("alert")).toHaveCount(0);
 
 	await page.getByRole("link", { name: "Past plans" }).click();

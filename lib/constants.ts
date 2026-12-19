@@ -196,6 +196,15 @@ export const SHOPPING_CHECKED_KEY_PREFIX = "shopping-checked";
 /** Delay before showing the week-plan link hover tooltip */
 export const LINK_TOOLTIP_DELAY_MS = 400;
 
+/** Dish + grocery fields on a desktop week plan line */
+export const WEEK_PLAN_TABLE_FIELD_COLUMNS = 2;
+
+/** Name + dish + grocery fields on a desktop custom plan line */
+export const CUSTOM_PLAN_TABLE_FIELD_COLUMNS = 3;
+
+/** Attribute that identifies a selectable desktop plan field */
+export const WEEK_PLAN_FIELD_ATTR = "data-week-plan-field";
+
 /** planSections.section discriminator for the main week grid */
 export const MAIN_PLAN_SECTION = "main" as const;
 
