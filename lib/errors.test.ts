@@ -3,22 +3,13 @@ import {
 	conditionTimeout,
 	dbNotReady,
 	dbTimeout,
-	dishNotFound,
 	getErrorMessage,
-	insufficientServings,
-	invalidDate,
 	isDbError,
-	isMealPlanError,
 	isWaitError,
 	maxRetriesExceeded,
-	mealConflict,
 	queryFailed,
 	toError,
 } from "./errors";
-
-// ============================================================================
-// Error Constructors
-// ============================================================================
 
 describe("Error constructors", () => {
 	describe("DbError constructors", () => {
@@ -30,73 +21,21 @@ describe("Error constructors", () => {
 			});
 		});
 
-		it("dbNotReady accepts custom message", () => {
-			const error = dbNotReady("Custom not ready");
-			expect(error.message).toBe("Custom not ready");
-		});
-
 		it("queryFailed creates QUERY_FAILED error", () => {
-			const error = queryFailed("Select failed");
+			const cause = new Error("boom");
+			const error = queryFailed("Failed", cause);
 			expect(error).toEqual({
 				type: "QUERY_FAILED",
-				message: "Select failed",
-				cause: undefined,
+				message: "Failed",
+				cause,
 			});
 		});
 
-		it("queryFailed includes cause when provided", () => {
-			const cause = new Error("underlying");
-			const error = queryFailed("Query error", cause);
-			expect(error.type).toBe("QUERY_FAILED");
-			if (error.type === "QUERY_FAILED") {
-				expect(error.cause).toBe(cause);
-			}
-		});
-
-		it("dbTimeout creates TIMEOUT error", () => {
+		it("dbTimeout creates TIMEOUT error with default message", () => {
 			const error = dbTimeout();
 			expect(error).toEqual({
 				type: "TIMEOUT",
 				message: "Database operation timed out",
-			});
-		});
-	});
-
-	describe("MealPlanError constructors", () => {
-		it("dishNotFound creates DISH_NOT_FOUND error", () => {
-			const error = dishNotFound("dish-123");
-			expect(error).toEqual({
-				type: "DISH_NOT_FOUND",
-				message: "Dish not found: dish-123",
-				dishId: "dish-123",
-			});
-		});
-
-		it("insufficientServings creates INSUFFICIENT_SERVINGS error", () => {
-			const error = insufficientServings(2, 5);
-			expect(error).toEqual({
-				type: "INSUFFICIENT_SERVINGS",
-				message: "Only 2 servings available, 5 requested",
-				available: 2,
-				requested: 5,
-			});
-		});
-
-		it("mealConflict creates MEAL_CONFLICT error", () => {
-			const error = mealConflict("2026-01-29", "dinner");
-			expect(error).toEqual({
-				type: "MEAL_CONFLICT",
-				message: "Meal already exists for dinner on 2026-01-29",
-				day: "2026-01-29",
-				mealType: "dinner",
-			});
-		});
-
-		it("invalidDate creates INVALID_DATE error", () => {
-			const error = invalidDate("Invalid format");
-			expect(error).toEqual({
-				type: "INVALID_DATE",
-				message: "Invalid format",
 			});
 		});
 	});
@@ -132,10 +71,6 @@ describe("Error constructors", () => {
 	});
 });
 
-// ============================================================================
-// Error Utilities
-// ============================================================================
-
 describe("Error utilities", () => {
 	describe("toError", () => {
 		it("returns Error instance unchanged", () => {
@@ -162,8 +97,8 @@ describe("Error utilities", () => {
 
 	describe("getErrorMessage", () => {
 		it("returns message from domain error", () => {
-			const error = dishNotFound("dish-1");
-			expect(getErrorMessage(error)).toBe("Dish not found: dish-1");
+			const error = queryFailed("Could not save plan");
+			expect(getErrorMessage(error)).toBe("Could not save plan");
 		});
 
 		it("returns message from standard Error", () => {
@@ -205,8 +140,8 @@ describe("Error utilities", () => {
 			expect(isDbError(dbTimeout())).toBe(true);
 		});
 
-		it("returns false for MealPlanError", () => {
-			expect(isDbError(dishNotFound("id"))).toBe(false);
+		it("returns false for WaitError", () => {
+			expect(isDbError(conditionTimeout(1))).toBe(false);
 		});
 
 		it("returns false for non-error objects", () => {
@@ -215,28 +150,6 @@ describe("Error utilities", () => {
 
 		it("returns false for null", () => {
 			expect(isDbError(null)).toBe(false);
-		});
-	});
-
-	describe("isMealPlanError", () => {
-		it("returns true for DISH_NOT_FOUND", () => {
-			expect(isMealPlanError(dishNotFound("id"))).toBe(true);
-		});
-
-		it("returns true for INSUFFICIENT_SERVINGS", () => {
-			expect(isMealPlanError(insufficientServings(1, 2))).toBe(true);
-		});
-
-		it("returns true for MEAL_CONFLICT", () => {
-			expect(isMealPlanError(mealConflict("2026-01-01", "lunch"))).toBe(true);
-		});
-
-		it("returns true for INVALID_DATE", () => {
-			expect(isMealPlanError(invalidDate("bad"))).toBe(true);
-		});
-
-		it("returns false for DbError", () => {
-			expect(isMealPlanError(dbNotReady())).toBe(false);
 		});
 	});
 

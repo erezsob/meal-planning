@@ -47,10 +47,8 @@ Tests for React components using React Testing Library.
 **Location**: Co-located with components (e.g., `MealSlot.test.tsx`)
 
 **Examples**:
-- `src/components/MealSlot.test.tsx`
-- `src/components/DishCard.test.tsx`
-- `src/components/DishSelector.test.tsx`
-- `src/components/TagBadge.test.tsx`
+- `src/components/week-plan/WeekPlanView.test.tsx`
+- `src/components/ArchivedPlansView.test.tsx`
 
 **Key patterns**:
 ```typescript
@@ -77,12 +75,10 @@ describe("Component", () => {
 
 Tests for React hooks with Convex queries and TanStack Query.
 
-**Location**: Co-located with hooks (e.g., `useMealPlans.test.tsx`)
+**Location**: Co-located with hooks (e.g., `useDebouncedSectionSave.test.ts`)
 
 **Examples**:
-- `src/hooks/useMealPlans.test.tsx`
-- `src/hooks/useDishes.test.tsx`
-- `src/hooks/useShoppingList.test.tsx`
+- `src/components/week-plan/useDebouncedSectionSave.test.ts`
 
 **Key patterns**:
 ```typescript
@@ -101,11 +97,11 @@ vi.mock("convex/react", async () => {
   };
 });
 
-it("returns meal plans for the week", async () => {
-  const { result } = renderHook(() => useMealPlans("2026-01-26"), {
+it("saves the week plan after debounce", async () => {
+  const { result } = renderHook(() => useDebouncedSectionSave(), {
     wrapper: TestWrapper,
   });
-  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  await waitFor(() => expect(result.current).toBeDefined());
 });
 ```
 
@@ -143,17 +139,9 @@ vi.mock("convex/react", async () => {
 Use mock factory functions for consistent test data:
 
 ```typescript
-import { createMockDish, createMockMealPlan } from "src/test/mocks/convex";
+import { mockPlanSectionId } from "src/test/mocks/convex";
 
-// Single dish
-const dish = createMockDish({ name: "Pasta", defaultServings: 4 });
-
-// Meal plan entry
-const meal = createMockMealPlan({
-  day: "2026-01-28",
-  mealType: "dinner",
-  dishId: dish._id,
-});
+const planId = mockPlanSectionId("plan-section-1");
 ```
 
 ## Running Tests
@@ -173,7 +161,7 @@ pnpm test:ui
 
 # Browser smoke. Spec: e2e/app-smoke.spec.ts
 # Reuses pnpm dev on port 3213 when that server is already running.
-# Wipes that dev deployment first (dishes, meal plans, tasks, plan sections).
+# Wipes that dev deployment first (plan sections).
 # Keep edge cases in Vitest.
 pnpm test:e2e
 ```

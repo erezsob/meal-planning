@@ -14,7 +14,7 @@ The household already plans meals with a naive grid: free-text **Dish** and **Gr
 
 ## Solution overview
 
-Replace the home screen (`/`) with a **week plan grid**: a timeless Sat → Fri table plus weekly rows, a dynamic backlog, and a separate **Custom plans** section for named custom rows. Persisted in Convex (`planSections`); Log and History stay unchanged on `mealPlans`.
+Replace the home screen (`/`) with a **week plan grid**: a timeless Sat → Fri table plus weekly rows, a dynamic backlog, and a separate **Custom plans** section for named custom rows. Persisted in Convex (`planSections`).
 
 See [GLOSSARY.md](../GLOSSARY.md) for domain terminology.
 
@@ -41,9 +41,7 @@ See [GLOSSARY.md](../GLOSSARY.md) for domain terminology.
 | Mobile layout           | Stacked card per week plan line                                |
 | Home (`/`)              | Week plan grid replaces the old dashboard                      |
 | Calendar implementation | Removed from the active codebase                               |
-| Log / History           | Unchanged — day + meal slot; logging is optional and flexible  |
-| Library                 | Unchanged                                                      |
-| Shopping (`/shopping`)  | Hidden from nav in v1; route and code kept for later           |
+| Log / History / Library / Shopping | Removed from the active codebase                         |
 
 ---
 
@@ -64,14 +62,9 @@ Weekday rows are **freeform** — one cell may hold multiple dishes (e.g. a Sund
 
 ---
 
-## Relationship to Log / History
+## Persistence
 
-| Surface            | Granularity                                                 | Data                  |
-| ------------------ | ----------------------------------------------------------- | --------------------- |
-| **Week plan grid** | Coarse scratch pad (weekday / backlog / weekly rows)        | `planSections` in Convex |
-| **Log / History**  | Day (`YYYY-MM-DD`) + meal type (breakfast / lunch / dinner) | `mealPlans` in Convex |
-
-The grid does not force logging. Logging does not have to match the grid. No sync between the two in v1.
+The week plan grid is the household scratch pad (weekday / backlog / weekly rows) stored in Convex `planSections`. Past plans are archived rows from the same table.
 
 ---
 
@@ -133,7 +126,7 @@ Storage is split across `planSections` rows per household: active main grids (up
 
 ### Phase 3 — Remove legacy calendar
 
-Delete legacy calendar/dashboard files and keep only components required by active flows (week plan, history, log, shopping, library).
+Delete legacy calendar/dashboard files and keep only components required by the week plan and past-plan archive.
 
 ### Phase 4 — Nav & polish
 
@@ -165,9 +158,9 @@ Delete legacy calendar/dashboard files and keep only components required by acti
 | When     | What                                                            |
 | -------- | --------------------------------------------------------------- |
 | **v1.1** | Markdown links in cells (`[title](url)`)                        |
-| **v2+**  | Reconnect shopping; optional library autocomplete on dish cells |
+| **v2+**  | Optional richer cell editing |
 
-**Note:** Reusing `mealPlans` for the grid (instead of a separate store) may align long-term but requires a deliberate schema and behavior rewrite — not a thin reskin of the calendar.
+**Note:** The grid stores free-text content in `planSections`. Dated meal-slot records are no longer part of the active schema.
 
 ---
 

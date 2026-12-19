@@ -75,11 +75,8 @@ pnpm exec convex deploy
 # Push schema/functions to prod
 pnpm exec convex deploy
 
-# Seed prod data
-pnpm exec convex run seed:seedDishes --prod
-
-# Clear prod data
-pnpm exec convex run seed:clearDishes --prod
+# Wipe plan sections and restore the empty home plan (dev deployments)
+pnpm seed:clear-all
 
 # Open prod dashboard
 pnpm exec convex dashboard --prod

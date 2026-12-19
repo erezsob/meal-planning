@@ -20,7 +20,7 @@ Read `.docs/CODE_STANDARDS.md` §9 before editing `lib/`, `convex/`, or data-tra
 
 ```typescript
 // lib/convex — return Result
-export function validateLogMealInput(args): Result<void, MealPlanError> { ... }
+export function validatePlanSectionContent(args): Result<void, Error> { ... }
 
 // async boundary — tryCatchAsyncWithMessage + explicit branch
 const result = await tryCatchAsyncWithMessage(
@@ -46,6 +46,5 @@ const value = getOrElseResult(
 
 - Utilities: `@/lib/fp` (`tryCatch`, `tryCatchAsync`, `tryCatchAsyncWithMessage`, `pipe`, `Result`)
 - Golden paths:
-  - `lib/logMealValidation.ts` — `validateLogMealInput`, `assertLogMealInput`
   - `src/components/week-plan/useDebouncedSectionSave.ts` — `tryCatchAsyncWithMessage` in commit
-  - `src/components/shopping/ShoppingView.tsx` — `tryCatch` + `getOrElseResult` for localStorage
+  - `lib/fp.ts` — `tryCatch` + `getOrElseResult` for fallible sync work
