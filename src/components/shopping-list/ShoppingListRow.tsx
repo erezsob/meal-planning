@@ -18,10 +18,14 @@ interface ShoppingListRowProps {
 	onDelete: () => void;
 	onBumpCount: () => void;
 	onMove: (toIndex: number) => void;
-	onDragStart: (id: string) => void;
+	onDragStart: (id: string, clientY: number) => void;
+	onDragMove: (clientY: number) => void;
 	onDragOver: (id: string) => void;
 	onDrop: () => void;
 	index: number;
+	isDragging: boolean;
+	isDropTarget: boolean;
+	dragOffsetY: number;
 }
 
 /**
@@ -36,9 +40,13 @@ export function ShoppingListRow({
 	onBumpCount,
 	onMove,
 	onDragStart,
+	onDragMove,
 	onDragOver,
 	onDrop,
 	index,
+	isDragging,
+	isDropTarget,
+	dragOffsetY,
 }: ShoppingListRowProps) {
 	const display = shoppingItemDisplay(item);
 	const [editing, setEditing] = useState(false);
@@ -55,14 +63,23 @@ export function ShoppingListRow({
 	return (
 		<li
 			data-shopping-item-id={item.id}
+			data-shopping-dragging={isDragging ? "" : undefined}
 			className={cn(
-				"relative overflow-hidden rounded-md border border-border bg-card transition-transform duration-200",
+				"relative rounded-md border border-border bg-card transition-transform duration-200",
+				isDragging ? "z-20 overflow-visible shadow-lg" : "overflow-hidden",
+				isDropTarget && "ring-2 ring-ring",
 				offsetX < 0 && "bg-destructive/80",
 				offsetX > 0 && "bg-primary/30",
 			)}
+			style={
+				isDragging ? { transform: `translateY(${dragOffsetY}px)` } : undefined
+			}
 		>
 			<div
-				className="flex items-center gap-2 bg-card px-2 py-2 transition-transform duration-200"
+				className={cn(
+					"flex items-center gap-2 bg-card px-2 py-2 transition-transform duration-200",
+					isDragging && "opacity-90",
+				)}
 				style={{ transform: `translateX(${offsetX}px)` }}
 				onPointerDown={(event) => {
 					if (!narrow || editing || dragging.current) {
@@ -105,16 +122,18 @@ export function ShoppingListRow({
 					size="icon-sm"
 					data-shopping-handle=""
 					aria-label={`${SHOPPING_LIST_LABELS.reorder} ${display}`}
+					className="touch-none cursor-grab active:cursor-grabbing"
 					onPointerDown={(event) => {
 						event.preventDefault();
 						event.currentTarget.setPointerCapture(event.pointerId);
 						dragging.current = true;
-						onDragStart(item.id);
+						onDragStart(item.id, event.clientY);
 					}}
 					onPointerMove={(event) => {
 						if (!dragging.current) {
 							return;
 						}
+						onDragMove(event.clientY);
 						const over = document
 							.elementFromPoint(event.clientX, event.clientY)
 							?.closest("[data-shopping-item-id]");

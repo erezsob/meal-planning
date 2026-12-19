@@ -101,7 +101,32 @@ function parseShoppingPiece(piece: string): ParsedShoppingPiece {
 
 /** Case-insensitive identity key for a shopping item name */
 function shoppingItemKey(name: string): string {
-	return name.toLowerCase();
+	return name.trim().toLowerCase();
+}
+
+/**
+ * Merge rows that share a name, keeping the first row's identity.
+ * Counts add, and the survivor stays unfinished when any duplicate is unfinished.
+ */
+export function collapseShoppingItems(items: ShoppingItem[]): ShoppingItem[] {
+	return items.reduce<ShoppingItem[]>((collapsed, item) => {
+		const existingIndex = collapsed.findIndex(
+			(entry) => shoppingItemKey(entry.name) === shoppingItemKey(item.name),
+		);
+		if (existingIndex === -1) {
+			return [...collapsed, item];
+		}
+		return collapsed.map((entry, index) =>
+			index === existingIndex
+				? {
+						...entry,
+						count: entry.count + item.count,
+						checked: entry.checked && item.checked,
+						displayText: undefined,
+					}
+				: entry,
+		);
+	}, []);
 }
 
 /**
@@ -148,14 +173,15 @@ export function addShoppingTexts({
 	texts: string[];
 	createId: () => string;
 }): ShoppingItem[] {
+	const current = collapseShoppingItems(items);
 	const incoming = collapseParsedPieces(texts.flatMap(parsedPiecesFromText));
 	if (incoming.length === 0) {
-		return items;
+		return current;
 	}
 
 	const incomingKeys = incoming.map((piece) => shoppingItemKey(piece.name));
 	const touched = incoming.map((piece) => {
-		const existing = items.find(
+		const existing = current.find(
 			(item) => shoppingItemKey(item.name) === shoppingItemKey(piece.name),
 		);
 		if (!existing) {
@@ -173,7 +199,7 @@ export function addShoppingTexts({
 			checked: false,
 		};
 	});
-	const rest = items.filter(
+	const rest = current.filter(
 		(item) => !incomingKeys.includes(shoppingItemKey(item.name)),
 	);
 	return [...touched, ...rest];
@@ -289,6 +315,33 @@ export function reorderShoppingItems({
 	});
 	const missing = items.filter((item) => !orderedIds.includes(item.id));
 	return [...ordered, ...missing];
+}
+
+/**
+ * Reorder unfinished or bought rows while leaving the other group in place.
+ */
+export function reorderShoppingSection({
+	items,
+	checked,
+	orderedIds,
+}: {
+	items: ShoppingItem[];
+	checked: boolean;
+	orderedIds: string[];
+}): ShoppingItem[] {
+	const collapsed = collapseShoppingItems(items);
+	const section = collapsed.filter((item) => item.checked === checked);
+	const reordered = reorderShoppingItems({ items: section, orderedIds });
+	const sectionIndexes = collapsed.flatMap((item, index) =>
+		item.checked === checked ? [index] : [],
+	);
+	return collapsed.map((item, index) => {
+		const sectionPosition = sectionIndexes.indexOf(index);
+		if (sectionPosition === -1) {
+			return item;
+		}
+		return reordered[sectionPosition] ?? item;
+	});
 }
 
 /** Move one item to a new index */

@@ -80,14 +80,57 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		page.getByRole("button", { name: "tea", exact: true }),
 	).toBeVisible();
 
-	await page.getByRole("checkbox", { name: "eggs" }).click();
-	await expect(page.getByRole("checkbox", { name: "eggs" })).toBeChecked();
+	await page.getByLabel("Add item").fill("milk");
+	await page.getByRole("button", { name: "Add item" }).click();
+	await expect(
+		page.getByRole("button", { name: "milk x 2", exact: true }),
+	).toBeVisible();
+	await expect(page.getByRole("checkbox", { name: /^milk/ })).toHaveCount(1);
 
-	await page.getByRole("button", { name: "Reorder tea" }).focus();
+	await page.getByRole("button", { name: "Reorder milk x 2" }).focus();
 	await page.keyboard.press("ArrowDown");
-	const itemButtons = page.getByRole("listitem").getByRole("button", {
-		name: /^(tea|eggs|milk)$/,
+	const itemButtons = page
+		.getByRole("listitem")
+		.getByRole("button", { name: /^(tea|milk x 2|eggs)$/ });
+	await expect(itemButtons.nth(0)).toHaveText("tea");
+	await expect(itemButtons.nth(1)).toHaveText("milk x 2");
+
+	const teaHandle = page.getByRole("button", { name: "Reorder tea" });
+	const teaHandleBox = await teaHandle.boundingBox();
+	const milkRow = page.locator("[data-shopping-item-id]").filter({
+		has: page.getByRole("button", { name: "milk x 2", exact: true }),
 	});
-	await expect(itemButtons.nth(0)).toHaveText("eggs");
-	await expect(itemButtons.nth(1)).toHaveText("tea");
+	const milkBox = await milkRow.boundingBox();
+	expect(teaHandleBox && milkBox).toBeTruthy();
+	if (teaHandleBox && milkBox) {
+		await page.mouse.move(
+			teaHandleBox.x + teaHandleBox.width / 2,
+			teaHandleBox.y + teaHandleBox.height / 2,
+		);
+		await page.mouse.down();
+		await page.mouse.move(
+			teaHandleBox.x + teaHandleBox.width / 2,
+			milkBox.y + milkBox.height / 2,
+			{ steps: 10 },
+		);
+		const dragging = page.locator("[data-shopping-dragging]");
+		await expect(dragging).toBeVisible();
+		await expect
+			.poll(async () =>
+				dragging.evaluate((node) => getComputedStyle(node).transform),
+			)
+			.not.toBe("none");
+		await page.mouse.up();
+	}
+
+	await page.getByRole("checkbox", { name: "eggs" }).click();
+	await expect(page.getByText("Bought (1)")).toBeVisible();
+	await expect(page.getByRole("checkbox", { name: "eggs" })).not.toBeVisible();
+	await page.getByText("Bought (1)").click();
+	await expect(page.getByRole("checkbox", { name: "eggs" })).toBeChecked();
+	const bought = page.getByText("Bought (1)");
+	const eggs = page.getByRole("checkbox", { name: "eggs" });
+	const boughtBox = await bought.boundingBox();
+	const eggsBox = await eggs.boundingBox();
+	expect(boughtBox && eggsBox && eggsBox.y > boughtBox.y).toBeTruthy();
 });

@@ -2,16 +2,18 @@ import { convexQuery } from "@convex-dev/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { api } from "convex/_generated/api";
 import { useMutation } from "convex/react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { HOUSEHOLD_ID, SHOPPING_LIST_SAVE_ERROR } from "@/lib/constants";
 import { tryCatchAsyncWithMessage } from "@/lib/fp";
 import {
 	addShoppingTexts,
 	bumpShoppingItemCount,
+	collapseShoppingItems,
 	deleteShoppingItem,
 	editShoppingItem,
 	moveShoppingItem,
 	reorderShoppingItems,
+	reorderShoppingSection,
 	setShoppingItemChecked,
 	type ShoppingItem,
 } from "@/lib/shoppingList";
@@ -37,99 +39,143 @@ export function useShoppingList() {
 	if (pending && JSON.stringify(pending) === JSON.stringify(remoteItems)) {
 		setPending(null);
 	}
-	const items =
+	const items = collapseShoppingItems(
 		pending && JSON.stringify(pending) !== JSON.stringify(remoteItems)
 			? pending
-			: remoteItems;
+			: remoteItems,
+	);
+	const itemsRef = useRef(items);
+	if (!pending) {
+		itemsRef.current = items;
+	}
+	const remoteRef = useRef(remoteItems);
+	remoteRef.current = remoteItems;
+	const writeChain = useRef(Promise.resolve());
 
 	const persist = useCallback(
-		async (next: ShoppingItem[], save: () => Promise<ShoppingItem[]>) => {
-			setPending(next);
-			const result = await tryCatchAsyncWithMessage(
-				save,
-				SHOPPING_LIST_SAVE_ERROR,
+		async (
+			transform: (current: ShoppingItem[]) => ShoppingItem[],
+			save: (next: ShoppingItem[]) => Promise<ShoppingItem[]>,
+		) => {
+			const run = writeChain.current.then(async () => {
+				const next = collapseShoppingItems(transform(itemsRef.current));
+				itemsRef.current = next;
+				setPending(next);
+				const result = await tryCatchAsyncWithMessage(
+					() => save(next),
+					SHOPPING_LIST_SAVE_ERROR,
+				);
+				if (result.ok) {
+					const saved = collapseShoppingItems(result.value);
+					itemsRef.current = saved;
+					setSaveError(null);
+					setPending(saved);
+				} else {
+					itemsRef.current = collapseShoppingItems(remoteRef.current);
+					setPending(null);
+					setSaveError(result.error);
+				}
+			});
+			writeChain.current = run.then(
+				() => undefined,
+				() => undefined,
 			);
-			if (result.ok) {
-				setSaveError(null);
-				setPending(result.value);
-			} else {
-				setPending(null);
-				setSaveError(result.error);
-			}
+			await run;
 		},
 		[],
 	);
 
 	const addTexts = useCallback(
 		async (texts: string[]) => {
-			const next = addShoppingTexts({
-				items,
-				texts,
-				createId: () => crypto.randomUUID(),
-			});
-			await persist(next, () =>
-				addTextsMutation({ householdId: HOUSEHOLD_ID, texts }),
+			await persist(
+				(current) =>
+					addShoppingTexts({
+						items: current,
+						texts,
+						createId: () => crypto.randomUUID(),
+					}),
+				() => addTextsMutation({ householdId: HOUSEHOLD_ID, texts }),
 			);
 		},
-		[addTextsMutation, items, persist],
+		[addTextsMutation, persist],
 	);
 
 	const setChecked = useCallback(
 		async ({ id, checked }: { id: string; checked: boolean }) => {
-			const next = setShoppingItemChecked({ items, id, checked });
-			await persist(next, () =>
-				setCheckedMutation({ householdId: HOUSEHOLD_ID, id, checked }),
+			await persist(
+				(current) => setShoppingItemChecked({ items: current, id, checked }),
+				() => setCheckedMutation({ householdId: HOUSEHOLD_ID, id, checked }),
 			);
 		},
-		[items, persist, setCheckedMutation],
+		[persist, setCheckedMutation],
 	);
 
 	const editItem = useCallback(
 		async ({ id, text }: { id: string; text: string }) => {
-			const next = editShoppingItem({ items, id, text });
-			await persist(next, () =>
-				editItemMutation({ householdId: HOUSEHOLD_ID, id, text }),
+			await persist(
+				(current) => editShoppingItem({ items: current, id, text }),
+				() => editItemMutation({ householdId: HOUSEHOLD_ID, id, text }),
 			);
 		},
-		[editItemMutation, items, persist],
+		[editItemMutation, persist],
 	);
 
 	const deleteItem = useCallback(
 		async (id: string) => {
-			const next = deleteShoppingItem({ items, id });
-			await persist(next, () =>
-				deleteItemMutation({ householdId: HOUSEHOLD_ID, id }),
+			await persist(
+				(current) => deleteShoppingItem({ items: current, id }),
+				() => deleteItemMutation({ householdId: HOUSEHOLD_ID, id }),
 			);
 		},
-		[deleteItemMutation, items, persist],
+		[deleteItemMutation, persist],
 	);
 
 	const bumpCount = useCallback(
 		async (id: string) => {
-			const next = bumpShoppingItemCount({ items, id });
-			await persist(next, () =>
-				bumpCountMutation({ householdId: HOUSEHOLD_ID, id }),
+			await persist(
+				(current) => bumpShoppingItemCount({ items: current, id }),
+				() => bumpCountMutation({ householdId: HOUSEHOLD_ID, id }),
 			);
 		},
-		[bumpCountMutation, items, persist],
+		[bumpCountMutation, persist],
 	);
 
 	const reorder = useCallback(
 		async (orderedIds: string[]) => {
-			const next = reorderShoppingItems({ items, orderedIds });
-			await persist(next, () =>
-				reorderMutation({ householdId: HOUSEHOLD_ID, orderedIds }),
+			await persist(
+				(current) => reorderShoppingItems({ items: current, orderedIds }),
+				() => reorderMutation({ householdId: HOUSEHOLD_ID, orderedIds }),
 			);
 		},
-		[items, persist, reorderMutation],
+		[persist, reorderMutation],
 	);
 
 	const moveItem = useCallback(
 		async ({ id, toIndex }: { id: string; toIndex: number }) => {
-			const next = moveShoppingItem({ items, id, toIndex });
-			await reorder(next.map((item) => item.id));
+			await persist(
+				(current) => {
+					const item = current.find((entry) => entry.id === id);
+					if (!item) {
+						return current;
+					}
+					const section = current.filter(
+						(entry) => entry.checked === item.checked,
+					);
+					const moved = moveShoppingItem({ items: section, id, toIndex });
+					return reorderShoppingSection({
+						items: current,
+						checked: item.checked,
+						orderedIds: moved.map((entry) => entry.id),
+					});
+				},
+				(next) =>
+					reorderMutation({
+						householdId: HOUSEHOLD_ID,
+						orderedIds: next.map((entry) => entry.id),
+					}),
+			);
 		},
-		[items, reorder],
+		[persist, reorderMutation],
 	);
 
 	return {

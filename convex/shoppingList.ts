@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import {
 	addShoppingTexts,
 	bumpShoppingItemCount,
+	collapseShoppingItems,
 	deleteShoppingItem,
 	editShoppingItem,
 	reorderShoppingItems,
@@ -25,7 +26,7 @@ async function ensureList(
 ): Promise<{ id: Id<"shoppingLists">; items: ShoppingItem[] }> {
 	const existing = await loadList(ctx, householdId);
 	if (existing) {
-		return { id: existing._id, items: existing.items };
+		return { id: existing._id, items: collapseShoppingItems(existing.items) };
 	}
 
 	const now = Date.now();
@@ -58,7 +59,7 @@ export const get = query({
 	args: { householdId: v.string() },
 	handler: async (ctx, args) => {
 		const list = await loadList(ctx, args.householdId);
-		return list?.items ?? [];
+		return collapseShoppingItems(list?.items ?? []);
 	},
 });
 

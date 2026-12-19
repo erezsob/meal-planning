@@ -195,6 +195,28 @@ describe("ShoppingListView", () => {
 		});
 	});
 
+	it("merges milk added twice into one counted row", async () => {
+		renderView();
+		fireEvent.change(screen.getByLabelText("Add item"), {
+			target: { value: "milk" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		await screen.findByRole("checkbox", { name: "milk" });
+		await waitForAdds(1);
+
+		fireEvent.change(screen.getByLabelText("Add item"), {
+			target: { value: "milk" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+
+		await waitFor(() => {
+			expect(screen.getByText("milk x 2")).toBeInTheDocument();
+		});
+		expect(
+			screen.getAllByRole("checkbox", { name: /^milk( x \d+)?$/ }),
+		).toHaveLength(1);
+	});
+
 	it("keeps a comma between digits and ignores the word and", async () => {
 		renderView();
 		fireEvent.change(screen.getByLabelText("Add item"), {
@@ -219,8 +241,13 @@ describe("ShoppingListView", () => {
 
 		fireEvent.click(screen.getByRole("checkbox", { name: "milk x 2" }));
 		await waitFor(() => {
-			expect(screen.getByRole("checkbox", { name: "milk x 2" })).toBeChecked();
+			expect(screen.getByText("Bought (1)")).toBeInTheDocument();
 		});
+		expect(
+			screen.getByRole("checkbox", { name: "milk x 2" }),
+		).not.toBeVisible();
+		fireEvent.click(screen.getByText("Bought (1)"));
+		expect(screen.getByRole("checkbox", { name: "milk x 2" })).toBeChecked();
 
 		fireEvent.click(screen.getByRole("checkbox", { name: "milk x 2" }));
 		await waitFor(() => {
@@ -228,6 +255,7 @@ describe("ShoppingListView", () => {
 				screen.getByRole("checkbox", { name: "milk x 2" }),
 			).not.toBeChecked();
 		});
+		expect(screen.queryByText("Bought (1)")).not.toBeInTheDocument();
 
 		fireEvent.click(screen.getByRole("button", { name: /^milk x 2$/ }));
 		const editor = await screen.findByLabelText("Edit milk x 2");
@@ -301,7 +329,7 @@ describe("ShoppingListView", () => {
 		await waitForAdds(1);
 		fireEvent.click(screen.getByRole("checkbox", { name: "eggs" }));
 		await waitFor(() => {
-			expect(screen.getByRole("checkbox", { name: "eggs" })).toBeChecked();
+			expect(screen.getByText("Bought (1)")).toBeInTheDocument();
 		});
 
 		fireEvent.change(screen.getByLabelText("Add item"), {
@@ -326,6 +354,28 @@ describe("ShoppingListView", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Network error");
+	});
+
+	it("shows bought items in an accordion below the Bought control", async () => {
+		renderView();
+		fireEvent.change(screen.getByLabelText("Add item"), {
+			target: { value: "tea, milk" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		await screen.findByRole("checkbox", { name: "milk" });
+		await waitForAdds(1);
+		fireEvent.click(screen.getByRole("checkbox", { name: "milk" }));
+
+		const bought = await screen.findByText("Bought (1)");
+		expect(screen.getByRole("checkbox", { name: "milk" })).not.toBeVisible();
+		expect(screen.getByRole("checkbox", { name: "tea" })).toBeVisible();
+
+		fireEvent.click(bought);
+		const milk = screen.getByRole("checkbox", { name: "milk" });
+		expect(milk).toBeChecked();
+		expect(
+			bought.compareDocumentPosition(milk) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 	});
 
 	it("on a phone uses plus to add and collapses bought items", async () => {
@@ -356,15 +406,17 @@ describe("ShoppingListView", () => {
 		fireEvent.click(screen.getByRole("checkbox", { name: "milk" }));
 
 		await waitFor(() => {
-			expect(
-				screen.queryByRole("checkbox", { name: "milk" }),
-			).not.toBeInTheDocument();
+			expect(screen.getByRole("checkbox", { name: "milk" })).not.toBeVisible();
 		});
+		const bought = screen.getByText("Bought (1)");
+		expect(bought).toBeVisible();
+		fireEvent.click(bought);
+		const milk = screen.getByRole("checkbox", { name: "milk" });
+		expect(milk).toBeChecked();
+		expect(milk).toBeVisible();
 		expect(
-			screen.getByRole("button", { name: "Bought (1)" }),
-		).toBeInTheDocument();
-		fireEvent.click(screen.getByRole("button", { name: "Bought (1)" }));
-		expect(screen.getByRole("checkbox", { name: "milk" })).toBeChecked();
+			bought.compareDocumentPosition(milk) & Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 
 		Object.defineProperty(window, "matchMedia", {
 			writable: true,
