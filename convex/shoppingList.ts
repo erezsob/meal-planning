@@ -48,8 +48,9 @@ async function saveItems({
 	items: ShoppingItem[];
 }): Promise<ShoppingItem[]> {
 	const list = await ensureList(ctx, householdId);
-	await ctx.db.patch(list.id, { items, updatedAt: Date.now() });
-	return items;
+	const collapsed = collapseShoppingItems(items);
+	await ctx.db.patch(list.id, { items: collapsed, updatedAt: Date.now() });
+	return collapsed;
 }
 
 /**

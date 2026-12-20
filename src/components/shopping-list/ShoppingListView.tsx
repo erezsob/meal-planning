@@ -1,70 +1,22 @@
-import { Plus } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Button } from "@/lib/components/button";
-import { Input } from "@/lib/components/input";
-import {
-	REDUCED_MOTION_MEDIA_QUERY,
-	SHOPPING_INPUT_HISTORY_KEY,
-	SHOPPING_LIST_LABELS,
-	SHOPPING_ROW_MOTION_MS,
-} from "@/lib/constants";
+import type { ReactNode } from "react";
+import { SHOPPING_LIST_LABELS } from "@/lib/constants";
 import {
 	parseShoppingPiece,
-	shoppingItemKey,
 	splitShoppingText,
 	type ShoppingItem,
 } from "@/lib/shoppingList";
 import { useNarrowScreen } from "../useNarrowScreen";
+import { ShoppingAddItemInput } from "./ShoppingAddItemInput";
 import { ShoppingBoughtSection } from "./ShoppingBoughtSection";
 import { ShoppingListRow } from "./ShoppingListRow";
+import { ShoppingPhoneAdd } from "./ShoppingPhoneAdd";
 import { useShoppingList } from "./useShoppingList";
 import {
 	type ShoppingDragOrigin,
 	useShoppingListDrag,
 } from "./useShoppingListDrag";
-
-function AddItemInput({
-	onAdd,
-	autoFocus,
-}: {
-	onAdd: (text: string) => void;
-	autoFocus?: boolean;
-}) {
-	const [value, setValue] = useState("");
-	const inputRef = useRef<HTMLInputElement>(null);
-
-	useEffect(() => {
-		if (autoFocus) {
-			inputRef.current?.focus();
-		}
-	}, [autoFocus]);
-
-	const submit = () => {
-		if (splitShoppingText(value).length === 0) {
-			return;
-		}
-		onAdd(value);
-		setValue("");
-	};
-
-	return (
-		<form
-			className="flex gap-2"
-			onSubmit={(event) => {
-				event.preventDefault();
-				submit();
-			}}
-		>
-			<Input
-				ref={inputRef}
-				aria-label={SHOPPING_LIST_LABELS.addItem}
-				value={value}
-				onChange={(event) => setValue(event.target.value)}
-			/>
-			<Button type="submit">{SHOPPING_LIST_LABELS.addItem}</Button>
-		</form>
-	);
-}
+import { useShoppingPhoneAdd } from "./useShoppingPhoneAdd";
+import { useShoppingRowMotion } from "./useShoppingRowMotion";
 
 /**
  * Household shopping list — type, check, edit, reorder, and delete items.
@@ -82,11 +34,15 @@ export function ShoppingListView() {
 		reorder,
 		moveItem,
 	} = useShoppingList();
-	const [phoneInputOpen, setPhoneInputOpen] = useState(false);
-	const [leavingKeys, setLeavingKeys] = useState<string[]>([]);
-	const [enteringKeys, setEnteringKeys] = useState<string[]>([]);
-	const leaveTimers = useRef<number[]>([]);
-	const knownKeys = useRef<Set<string> | null>(null);
+	const { phoneInputOpen, openPhoneInput, closePhoneInput } =
+		useShoppingPhoneAdd();
+	const {
+		leavingIds,
+		enteringIds,
+		startLeaving,
+		stopLeaving,
+		stopLeavingForName,
+	} = useShoppingRowMotion(items);
 	const { draggingId, previewItems, registerRow, startDrag, rowDragStyle } =
 		useShoppingListDrag({
 			items,
@@ -97,93 +53,22 @@ export function ShoppingListView() {
 
 	const listItems = previewItems ?? items;
 	const unfinished = listItems.filter(
-		(item) => !item.checked || leavingKeys.includes(shoppingItemKey(item.name)),
+		(item) => !item.checked || leavingIds.includes(item.id),
 	);
 	const bought = listItems.filter(
-		(item) => item.checked && !leavingKeys.includes(shoppingItemKey(item.name)),
+		(item) => item.checked && !leavingIds.includes(item.id),
 	);
-
-	useEffect(() => {
-		return () => {
-			leaveTimers.current.forEach((timer) => {
-				window.clearTimeout(timer);
-			});
-		};
-	}, []);
-
-	const startLeaving = (name: string) => {
-		const key = shoppingItemKey(name);
-		const motionMs = window.matchMedia(REDUCED_MOTION_MEDIA_QUERY).matches
-			? 0
-			: SHOPPING_ROW_MOTION_MS;
-		setLeavingKeys((keys) => (keys.includes(key) ? keys : [...keys, key]));
-		const timer = window.setTimeout(() => {
-			setLeavingKeys((keys) => keys.filter((entry) => entry !== key));
-		}, motionMs);
-		leaveTimers.current = [...leaveTimers.current, timer];
-	};
-
-	const stopLeaving = (name: string) => {
-		const key = shoppingItemKey(name);
-		setLeavingKeys((keys) => keys.filter((entry) => entry !== key));
-	};
-
-	useEffect(() => {
-		const keys = items.map((item) => shoppingItemKey(item.name));
-		if (knownKeys.current === null) {
-			knownKeys.current = new Set(keys);
-			return;
-		}
-		const added = keys.filter((key) => !knownKeys.current?.has(key));
-		keys.forEach((key) => {
-			knownKeys.current?.add(key);
-		});
-		if (added.length === 0) {
-			return;
-		}
-		const motionMs = window.matchMedia(REDUCED_MOTION_MEDIA_QUERY).matches
-			? 0
-			: SHOPPING_ROW_MOTION_MS;
-		setEnteringKeys((current) => [...current, ...added]);
-		const timer = window.setTimeout(() => {
-			setEnteringKeys((current) =>
-				current.filter((key) => !added.includes(key)),
-			);
-		}, motionMs);
-		leaveTimers.current = [...leaveTimers.current, timer];
-	}, [items]);
 
 	const addTyped = (text: string) => {
 		splitShoppingText(text).forEach((piece) => {
-			stopLeaving(parseShoppingPiece(piece).name);
+			stopLeavingForName(parseShoppingPiece(piece).name);
 		});
 		void addTexts([text]);
 	};
 
-	const openPhoneInput = () => {
-		setPhoneInputOpen(true);
-		window.history.pushState({ [SHOPPING_INPUT_HISTORY_KEY]: true }, "");
-	};
-
-	const closePhoneInput = () => {
-		setPhoneInputOpen(false);
-		if (window.history.state?.[SHOPPING_INPUT_HISTORY_KEY]) {
-			window.history.back();
-		}
-	};
-
-	useEffect(() => {
-		const onPopState = () => {
-			setPhoneInputOpen(false);
-		};
-		window.addEventListener("popstate", onPopState);
-		return () => window.removeEventListener("popstate", onPopState);
-	}, []);
-
 	const renderRows = (sectionItems: ShoppingItem[]) => (
 		<ul className={draggingId ? "space-y-2 select-none" : "space-y-2"}>
 			{sectionItems.map((item, index) => {
-				const key = shoppingItemKey(item.name);
 				const drag = rowDragStyle({
 					id: item.id,
 					index,
@@ -191,7 +76,7 @@ export function ShoppingListView() {
 				});
 				return (
 					<ShoppingDragSlot
-						key={key}
+						key={item.id}
 						origin={drag.isDragging ? drag.origin : null}
 					>
 						<ShoppingListRow
@@ -202,14 +87,14 @@ export function ShoppingListView() {
 							isDragging={drag.isDragging}
 							animateShift={draggingId !== null}
 							dragOrigin={drag.origin}
-							isEntering={enteringKeys.includes(key)}
-							isLeaving={leavingKeys.includes(key)}
+							isEntering={enteringIds.includes(item.id)}
+							isLeaving={leavingIds.includes(item.id)}
 							onRowNode={registerRow}
 							onCheckedChange={(checked) => {
 								if (checked) {
-									startLeaving(item.name);
+									startLeaving(item.id);
 								} else {
-									stopLeaving(item.name);
+									stopLeaving(item.id);
 								}
 								void setChecked({ id: item.id, checked });
 							}}
@@ -237,7 +122,7 @@ export function ShoppingListView() {
 				</p>
 			) : null}
 
-			{narrow ? null : <AddItemInput onAdd={addTyped} />}
+			{narrow ? null : <ShoppingAddItemInput onAdd={addTyped} />}
 
 			<div
 				className="min-h-48"
@@ -258,22 +143,12 @@ export function ShoppingListView() {
 				) : null}
 			</div>
 
-			{narrow && !phoneInputOpen ? (
-				<Button
-					type="button"
-					size="icon-lg"
-					className="fixed right-4 bottom-20 rounded-full"
-					aria-label={SHOPPING_LIST_LABELS.addItem}
-					onClick={openPhoneInput}
-				>
-					<Plus />
-				</Button>
-			) : null}
-
-			{narrow && phoneInputOpen ? (
-				<div className="fixed inset-x-0 bottom-16 border-t border-border bg-background p-3">
-					<AddItemInput autoFocus onAdd={addTyped} />
-				</div>
+			{narrow ? (
+				<ShoppingPhoneAdd
+					open={phoneInputOpen}
+					onOpen={openPhoneInput}
+					onAdd={addTyped}
+				/>
 			) : null}
 		</div>
 	);

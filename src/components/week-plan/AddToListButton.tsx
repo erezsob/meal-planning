@@ -1,7 +1,3 @@
-import { convexQuery } from "@convex-dev/react-query";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { api } from "convex/_generated/api";
-import { useMutation } from "convex/react";
 import { useState } from "react";
 import { Button } from "@/lib/components/button";
 import { Checkbox } from "@/lib/components/checkbox";
@@ -13,19 +9,16 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/lib/components/dialog";
-import {
-	HOUSEHOLD_ID,
-	SHOPPING_LIST_LABELS,
-	SHOPPING_LIST_SAVE_ERROR,
-} from "@/lib/constants";
-import { tryCatchAsyncWithMessage } from "@/lib/fp";
+import { SHOPPING_LIST_LABELS } from "@/lib/constants";
 import {
 	buildAddToListConfirmation,
 	confirmationRowAddText,
+	findShoppingItemByName,
 	type GrocerySource,
 	grocerySourcesHaveItems,
 	shoppingItemDisplay,
 } from "@/lib/shoppingList";
+import { useShoppingList } from "../shopping-list/useShoppingList";
 
 interface AddToListButtonProps {
 	sources: GrocerySource[];
@@ -35,21 +28,17 @@ interface AddToListButtonProps {
  * Copy one week-plan section's grocery text onto the shopping list after review.
  */
 export function AddToListButton({ sources }: AddToListButtonProps) {
-	const { data: items } = useSuspenseQuery(
-		convexQuery(api.shoppingList.get, { householdId: HOUSEHOLD_ID }),
-	);
-	const addTexts = useMutation(api.shoppingList.addTexts);
+	const { items, saveError, clearSaveError, addTexts } = useShoppingList();
 	const [open, setOpen] = useState(false);
 	const [checkedByName, setCheckedByName] = useState<Record<string, boolean>>(
 		{},
 	);
-	const [error, setError] = useState<string | null>(null);
 	const rows = buildAddToListConfirmation({ sources, items });
 	const enabled = grocerySourcesHaveItems(sources);
 
 	const openDialog = () => {
 		setCheckedByName(Object.fromEntries(rows.map((row) => [row.name, true])));
-		setError(null);
+		clearSaveError();
 		setOpen(true);
 	};
 
@@ -57,15 +46,10 @@ export function AddToListButton({ sources }: AddToListButtonProps) {
 		const texts = rows
 			.filter((row) => checkedByName[row.name] !== false)
 			.map(confirmationRowAddText);
-		const result = await tryCatchAsyncWithMessage(
-			() => addTexts({ householdId: HOUSEHOLD_ID, texts }),
-			SHOPPING_LIST_SAVE_ERROR,
-		);
-		if (result.ok) {
+		const saved = await addTexts(texts);
+		if (saved) {
 			setOpen(false);
-			return;
 		}
-		setError(result.error);
 	};
 
 	return (
@@ -91,9 +75,7 @@ export function AddToListButton({ sources }: AddToListButtonProps) {
 						{rows.map((row) => {
 							const label =
 								row.count > 1 ? `${row.name} x ${row.count}` : row.name;
-							const existing = items.find(
-								(item) => item.name.toLowerCase() === row.name.toLowerCase(),
-							);
+							const existing = findShoppingItemByName(items, row.name);
 							return (
 								<li key={row.name} className="flex items-start gap-2">
 									<Checkbox
@@ -122,9 +104,9 @@ export function AddToListButton({ sources }: AddToListButtonProps) {
 							);
 						})}
 					</ul>
-					{error ? (
+					{saveError ? (
 						<p className="text-sm text-destructive" role="alert">
-							{error}
+							{saveError}
 						</p>
 					) : null}
 					<DialogFooter>

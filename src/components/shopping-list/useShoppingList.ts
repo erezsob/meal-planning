@@ -2,7 +2,7 @@ import { convexQuery } from "@convex-dev/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { api } from "convex/_generated/api";
 import { useMutation } from "convex/react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { HOUSEHOLD_ID, SHOPPING_LIST_SAVE_ERROR } from "@/lib/constants";
 import { tryCatchAsyncWithMessage } from "@/lib/fp";
 import {
@@ -15,13 +15,14 @@ import {
 	reorderShoppingItems,
 	reorderShoppingSection,
 	setShoppingItemChecked,
+	shoppingListsEqual,
 	type ShoppingItem,
 } from "@/lib/shoppingList";
 
 /**
  * Household shopping list with immediate Convex writes and a pending overlay.
  *
- * @returns Items, list actions, and a user-facing save error
+ * @returns Items, list actions, a user-facing save error, and a way to clear it
  */
 export function useShoppingList() {
 	const { data: remoteItems } = useSuspenseQuery(
@@ -36,13 +37,11 @@ export function useShoppingList() {
 
 	const [pending, setPending] = useState<ShoppingItem[] | null>(null);
 	const [saveError, setSaveError] = useState<string | null>(null);
-	if (pending && JSON.stringify(pending) === JSON.stringify(remoteItems)) {
-		setPending(null);
-	}
+	const remoteCollapsed = collapseShoppingItems(remoteItems);
 	const items = collapseShoppingItems(
-		pending && JSON.stringify(pending) !== JSON.stringify(remoteItems)
+		pending && !shoppingListsEqual(pending, remoteCollapsed)
 			? pending
-			: remoteItems,
+			: remoteCollapsed,
 	);
 	const itemsRef = useRef(items);
 	if (!pending) {
@@ -52,11 +51,21 @@ export function useShoppingList() {
 	remoteRef.current = remoteItems;
 	const writeChain = useRef(Promise.resolve());
 
+	useEffect(() => {
+		if (
+			pending &&
+			shoppingListsEqual(pending, collapseShoppingItems(remoteItems))
+		) {
+			setPending(null);
+		}
+	}, [pending, remoteItems]);
+
 	const persist = useCallback(
 		async (
 			transform: (current: ShoppingItem[]) => ShoppingItem[],
 			save: (next: ShoppingItem[]) => Promise<ShoppingItem[]>,
-		) => {
+		): Promise<boolean> => {
+			let savedOk = false;
 			const run = writeChain.current.then(async () => {
 				const next = collapseShoppingItems(transform(itemsRef.current));
 				itemsRef.current = next;
@@ -70,6 +79,7 @@ export function useShoppingList() {
 					itemsRef.current = saved;
 					setSaveError(null);
 					setPending(saved);
+					savedOk = true;
 				} else {
 					itemsRef.current = collapseShoppingItems(remoteRef.current);
 					setPending(null);
@@ -81,13 +91,14 @@ export function useShoppingList() {
 				() => undefined,
 			);
 			await run;
+			return savedOk;
 		},
 		[],
 	);
 
 	const addTexts = useCallback(
 		async (texts: string[]) => {
-			await persist(
+			return await persist(
 				(current) =>
 					addShoppingTexts({
 						items: current,
@@ -178,9 +189,14 @@ export function useShoppingList() {
 		[persist, reorderMutation],
 	);
 
+	const clearSaveError = useCallback(() => {
+		setSaveError(null);
+	}, []);
+
 	return {
 		items,
 		saveError,
+		clearSaveError,
 		addTexts,
 		setChecked,
 		editItem,

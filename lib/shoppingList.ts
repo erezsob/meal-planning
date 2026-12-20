@@ -104,29 +104,72 @@ export function shoppingItemKey(name: string): string {
 	return name.trim().toLowerCase();
 }
 
+const shoppingNamesMatch = (left: string, right: string): boolean =>
+	shoppingItemKey(left) === shoppingItemKey(right);
+
 /**
- * Merge rows that share a name, keeping the first row's identity.
- * Counts add, and the survivor stays unfinished when any duplicate is unfinished.
+ * Find a list item by name using the shopping-list name key.
+ * Surrounding spaces and case do not create a second match.
  */
-export function collapseShoppingItems(items: ShoppingItem[]): ShoppingItem[] {
-	return items.reduce<ShoppingItem[]>((collapsed, item) => {
-		const existingIndex = collapsed.findIndex(
-			(entry) => shoppingItemKey(entry.name) === shoppingItemKey(item.name),
+export function findShoppingItemByName(
+	items: ShoppingItem[],
+	name: string,
+): ShoppingItem | undefined {
+	return items.find((item) => shoppingNamesMatch(item.name, name));
+}
+
+const collapseByName = <TEntry extends { name: string }>(
+	entries: TEntry[],
+	merge: (kept: TEntry, incoming: TEntry) => TEntry,
+): TEntry[] =>
+	entries.reduce<TEntry[]>((collapsed, entry) => {
+		const existingIndex = collapsed.findIndex((kept) =>
+			shoppingNamesMatch(kept.name, entry.name),
 		);
 		if (existingIndex === -1) {
-			return [...collapsed, item];
+			return [...collapsed, entry];
 		}
-		return collapsed.map((entry, index) =>
-			index === existingIndex
-				? {
-						...entry,
-						count: entry.count + item.count,
-						checked: entry.checked && item.checked,
-						displayText: undefined,
-					}
-				: entry,
+		return collapsed.map((kept, index) =>
+			index === existingIndex ? merge(kept, entry) : kept,
 		);
 	}, []);
+
+/**
+ * Merge rows that share a name, keeping the first row's identity.
+ * Counts add, the survivor stays unfinished when any duplicate is unfinished,
+ * and confirmed display text is dropped.
+ */
+export function collapseShoppingItems(items: ShoppingItem[]): ShoppingItem[] {
+	return collapseByName(items, (kept, incoming) => ({
+		...kept,
+		count: kept.count + incoming.count,
+		checked: kept.checked && incoming.checked,
+		displayText: undefined,
+	}));
+}
+
+const shoppingItemsMatch = (left: ShoppingItem, right: ShoppingItem): boolean =>
+	left.id === right.id &&
+	left.name === right.name &&
+	left.count === right.count &&
+	left.checked === right.checked &&
+	left.displayText === right.displayText;
+
+/**
+ * True when two lists have the same items, order, ids, names, counts,
+ * checked state, and display text.
+ */
+export function shoppingListsEqual(
+	left: ShoppingItem[],
+	right: ShoppingItem[],
+): boolean {
+	return (
+		left.length === right.length &&
+		left.every((item, index) => {
+			const other = right[index];
+			return other !== undefined && shoppingItemsMatch(item, other);
+		})
+	);
 }
 
 /**
@@ -143,19 +186,10 @@ export function shoppingItemDisplay(item: ShoppingItem): string {
 const collapseParsedPieces = (
 	pieces: ParsedShoppingPiece[],
 ): ParsedShoppingPiece[] =>
-	pieces.reduce<ParsedShoppingPiece[]>((collapsed, piece) => {
-		const existingIndex = collapsed.findIndex(
-			(entry) => shoppingItemKey(entry.name) === shoppingItemKey(piece.name),
-		);
-		if (existingIndex === -1) {
-			return [...collapsed, piece];
-		}
-		return collapsed.map((entry, index) =>
-			index === existingIndex
-				? { ...entry, count: entry.count + piece.count }
-				: entry,
-		);
-	}, []);
+	collapseByName(pieces, (kept, incoming) => ({
+		...kept,
+		count: kept.count + incoming.count,
+	}));
 
 const parsedPiecesFromText = (text: string): ParsedShoppingPiece[] =>
 	collapseParsedPieces(splitShoppingText(text).map(parseShoppingPiece));
@@ -182,9 +216,7 @@ export function addShoppingTexts({
 
 	const incomingKeys = incoming.map((piece) => shoppingItemKey(piece.name));
 	const touched = incoming.map((piece) => {
-		const existing = current.find(
-			(item) => shoppingItemKey(item.name) === shoppingItemKey(piece.name),
-		);
+		const existing = findShoppingItemByName(current, piece.name);
 		if (!existing) {
 			return {
 				id: createId(),
@@ -231,9 +263,7 @@ export function editShoppingItem({
 
 	const parsed = parseShoppingPiece(trimmed);
 	const match = items.find(
-		(item) =>
-			item.id !== id &&
-			shoppingItemKey(item.name) === shoppingItemKey(parsed.name),
+		(item) => item.id !== id && shoppingNamesMatch(item.name, parsed.name),
 	);
 
 	if (!match) {
@@ -422,8 +452,8 @@ export function buildAddToListConfirmation({
 	>((collapsed, source) => {
 		const pieces = splitShoppingText(source.grocery).map(parseShoppingPiece);
 		return pieces.reduce((inner, piece) => {
-			const existingIndex = inner.findIndex(
-				(row) => shoppingItemKey(row.name) === shoppingItemKey(piece.name),
+			const existingIndex = inner.findIndex((row) =>
+				shoppingNamesMatch(row.name, piece.name),
 			);
 			if (existingIndex === -1) {
 				return [
@@ -450,9 +480,7 @@ export function buildAddToListConfirmation({
 	}, []);
 
 	return rows.map((row) => {
-		const existing = items.find(
-			(item) => shoppingItemKey(item.name) === shoppingItemKey(row.name),
-		);
+		const existing = findShoppingItemByName(items, row.name);
 		const currentCount = existing && !existing.checked ? existing.count : 0;
 		return {
 			name: row.name,
