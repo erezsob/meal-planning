@@ -59,6 +59,6 @@ Implementation references live in `.docs/`. `docs/` is agent workflow and domain
 | Standards, review checklist | `.docs/CODE_STANDARDS.md` |
 | Where code lives, routes, Convex modules | `.docs/ARCHITECTURE.md` |
 | Week-plan behavior | `.docs/WEEK_PLAN.md` |
-| Production deploy | `.docs/DEPLOYMENT.md` |
+| Production deploy, Convex URL, or a production Server Error | `.docs/DEPLOYMENT.md` |
 | Tests | `.docs/TESTING.md` |
 | UI changes | `.cursor/rules/ui-verification.mdc` |

@@ -23,6 +23,14 @@ if [[ -z "${frontend_convex_url}" ]]; then
 	exit 1
 fi
 
+if [[ -n "${CONVEX_DEPLOY_KEY+x}" ]]; then
+	echo "==> Checking CONVEX_DEPLOY_KEY matches VITE_CONVEX_URL..."
+	if ! pnpm check:convex-deploy-key "$frontend_convex_url"; then
+		echo "ERROR: CONVEX_DEPLOY_KEY cannot deploy to the frontend Convex URL."
+		exit 1
+	fi
+fi
+
 echo "==> Building frontend..."
 pnpm build
 
@@ -38,6 +46,12 @@ fi
 echo "==> Checking Convex deploy target matches VITE_CONVEX_URL..."
 if ! pnpm check:convex-deploy-url "$convex_log" "$frontend_convex_url"; then
 	echo "ERROR: Convex deploy target does not match the frontend Convex URL."
+	exit 1
+fi
+
+echo "==> Checking the frontend Convex URL serves the public queries..."
+if ! pnpm check:convex-public-functions "$frontend_convex_url"; then
+	echo "ERROR: Frontend Convex URL did not serve the public queries."
 	exit 1
 fi
 

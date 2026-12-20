@@ -11,6 +11,8 @@
 		"deploy": "wrangler deploy",
 		"deploy:prod": "bash scripts/deploy.sh",
 		"check:convex-deploy-url": "vpx lib/checkConvexDeployTarget.ts",
+		"check:convex-deploy-key": "vpx lib/checkConvexDeployKey.ts",
+		"check:convex-public-functions": "vpx lib/checkConvexPublicFunctions.ts",
 		"test": "vp test run",
 		"test:watch": "vp test",
 		"test:coverage": "vp test run --coverage",

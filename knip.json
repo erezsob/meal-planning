@@ -3,7 +3,11 @@
 	"vite": {
 		"config": ["vite.config.ts", "vitest.config.ts"]
 	},
-	"entry": ["lib/checkConvexDeployTarget.ts"],
+	"entry": [
+		"lib/checkConvexDeployTarget.ts",
+		"lib/checkConvexDeployKey.ts",
+		"lib/checkConvexPublicFunctions.ts"
+	],
 	"ignoreExportsUsedInFile": {
 		"interface": true,
 		"type": true
