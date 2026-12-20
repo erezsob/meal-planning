@@ -38,6 +38,7 @@ Requires `VITE_CONVEX_URL` env var (set automatically by `convex dev`).
 | `pnpm types:check` | TypeScript check                |
 | `pnpm test`        | Run tests                       |
 | `pnpm test:e2e`    | Playwright smoke (dev server)   |
+| `pnpm test:e2e:ui` | Playwright smoke in UI mode     |
 
 ## Project Structure
 

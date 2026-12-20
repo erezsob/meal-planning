@@ -164,6 +164,9 @@ pnpm test:ui
 # Wipes that dev deployment first (plan sections).
 # Keep edge cases in Vitest.
 pnpm test:e2e
+
+# Playwright UI. Same setup as pnpm test:e2e: local Convex on port 3210, then a wipe.
+pnpm test:e2e:ui
 ```
 
 ## Coverage
