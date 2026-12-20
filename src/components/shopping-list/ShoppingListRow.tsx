@@ -1,7 +1,7 @@
 import { GripVertical, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "@/lib/components/button";
-import { Checkbox } from "@/lib/components/checkbox";
+import { ShoppingCheck } from "./ShoppingCheck";
 import { Input } from "@/lib/components/input";
 import {
 	SHOPPING_DRAG_SCALE,
@@ -186,10 +186,10 @@ export function ShoppingListRow({
 				>
 					<GripVertical />
 				</Button>
-				<Checkbox
+				<ShoppingCheck
 					checked={item.checked}
-					aria-label={display}
-					onCheckedChange={(value) => onCheckedChange(value === true)}
+					label={display}
+					onCheckedChange={onCheckedChange}
 				/>
 				{editing ? (
 					<Input

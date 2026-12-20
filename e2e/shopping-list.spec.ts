@@ -86,6 +86,16 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		page.getByRole("button", { name: "milk x 2", exact: true }),
 	).toBeVisible();
 	await expect(page.getByRole("checkbox", { name: /^milk/ })).toHaveCount(1);
+	const milkCheck = page.getByRole("checkbox", { name: "milk x 2" });
+	const milkCheckBox = await milkCheck.boundingBox();
+	const milkCheckRadius = await milkCheck.evaluate(
+		(node) => getComputedStyle(node).borderTopLeftRadius,
+	);
+	expect(milkCheckBox && milkCheckBox.width >= 28).toBeTruthy();
+	expect(
+		milkCheckBox &&
+			Number.parseFloat(milkCheckRadius) >= milkCheckBox.width / 2 - 1,
+	).toBeTruthy();
 
 	await page.getByRole("button", { name: "Reorder milk x 2" }).focus();
 	await page.keyboard.press("ArrowDown");
