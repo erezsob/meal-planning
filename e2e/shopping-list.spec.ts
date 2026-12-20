@@ -130,7 +130,35 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 				Math.abs(teaDuring.y - teaBefore.y - pointerDelta) < 8,
 		).toBeTruthy();
 		await expect(dragging).toHaveCSS("transform", /matrix/);
+		const dropY = teaDuring?.y;
+		const dropWatch = page.evaluate(async () => {
+			const row = [
+				...document.querySelectorAll("[data-shopping-item-id]"),
+			].find((entry) => entry.textContent?.includes("tea"));
+			const tops: number[] = [];
+			const start = performance.now();
+			await new Promise<void>((resolve) => {
+				const tick = () => {
+					if (row) {
+						tops.push(row.getBoundingClientRect().top);
+					}
+					if (performance.now() - start > 300) {
+						resolve();
+						return;
+					}
+					requestAnimationFrame(tick);
+				};
+				requestAnimationFrame(tick);
+			});
+			return tops;
+		});
 		await page.mouse.up();
+		const tops = await dropWatch;
+		expect(
+			dropY !== undefined &&
+				tops.length > 0 &&
+				tops.every((top) => Math.abs(top - dropY) < 8),
+		).toBeTruthy();
 		await expect(itemButtons.nth(0)).toHaveText("milk x 2");
 		await expect(itemButtons.nth(1)).toHaveText("tea");
 	}

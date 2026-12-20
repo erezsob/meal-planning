@@ -200,6 +200,7 @@ export function ShoppingListView() {
 							narrow={narrow}
 							translateY={drag.translateY}
 							isDragging={drag.isDragging}
+							animateShift={draggingId !== null}
 							dragOrigin={drag.origin}
 							isEntering={enteringKeys.includes(key)}
 							isLeaving={leavingKeys.includes(key)}

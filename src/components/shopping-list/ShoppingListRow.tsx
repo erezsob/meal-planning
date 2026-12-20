@@ -26,6 +26,7 @@ interface ShoppingListRowProps {
 	index: number;
 	translateY: number;
 	isDragging: boolean;
+	animateShift: boolean;
 	dragOrigin: ShoppingDragOrigin | null;
 	isEntering: boolean;
 	isLeaving: boolean;
@@ -47,6 +48,7 @@ export function ShoppingListRow({
 	index,
 	translateY,
 	isDragging,
+	animateShift,
 	dragOrigin,
 	isEntering,
 	isLeaving,
@@ -89,7 +91,10 @@ export function ShoppingListRow({
 				"rounded-md border border-border bg-card",
 				isDragging
 					? "fixed z-50 overflow-visible shadow-lg ring-2 ring-ring"
-					: "relative overflow-hidden transition-transform duration-150 motion-reduce:transition-none",
+					: "relative overflow-hidden",
+				animateShift &&
+					!isDragging &&
+					"transition-transform duration-150 motion-reduce:transition-none",
 				isDragging && "pointer-events-none",
 				isLeaving &&
 					"animate-out fade-out-0 slide-out-to-right-2 duration-200 motion-reduce:animate-none",
