@@ -10,6 +10,7 @@
 
 import type * as planSections from "../planSections.js";
 import type * as seed from "../seed.js";
+import type * as shoppingList from "../shoppingList.js";
 
 import type {
   ApiFromModules,
@@ -20,6 +21,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   planSections: typeof planSections;
   seed: typeof seed;
+  shoppingList: typeof shoppingList;
 }>;
 
 /**

@@ -78,3 +78,43 @@ export const ARCHIVED_PLAN_EMPTY_MESSAGES = {
 	weekly: "No archived weekly plans.",
 	custom: "No archived custom plans.",
 } as const;
+
+/** Tailwind `md` breakpoint used by week-plan cards versus the table */
+export const NARROW_SCREEN_MEDIA_QUERY = "(max-width: 767px)";
+
+/** Shopping list route */
+export const SHOPPING_LIST_PATH = "/shopping" as const;
+
+/** User-facing error when a shopping-list save fails */
+export const SHOPPING_LIST_SAVE_ERROR = "Could not save shopping list";
+
+/** Labels for shopping list and header navigation */
+export const SHOPPING_LIST_LABELS = {
+	shoppingList: "Shopping list",
+	weekPlan: "Week plan",
+	addItem: "Add item",
+	addToList: "Add to list",
+	confirmAdd: "Add checked items",
+	cancel: "Cancel",
+	bought: "Bought",
+	deleteItem: "Delete",
+	reorder: "Reorder",
+} as const;
+
+/** History state key so Android back closes the phone add input */
+export const SHOPPING_INPUT_HISTORY_KEY = "shoppingInput";
+
+/** Horizontal swipe distance that counts as delete or count bump */
+export const SHOPPING_SWIPE_THRESHOLD_PX = 72;
+
+/** Horizontal movement that counts as a swipe rather than a tap */
+export const SHOPPING_SWIPE_START_PX = 8;
+
+/** Duration of shopping-list add and check motion */
+export const SHOPPING_ROW_MOTION_MS = 200;
+
+/** Scale applied to the shopping row that is following the pointer */
+export const SHOPPING_DRAG_SCALE = 1.02;
+
+/** Media query that disables shopping-list motion */
+export const REDUCED_MOTION_MEDIA_QUERY = "(prefers-reduced-motion: reduce)";

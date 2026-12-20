@@ -79,7 +79,7 @@ Each entry is an **agent decision card**: location, use when, do not use when, c
 
 | Component              | Location                           | Use when                                    | Do not use when      | Status    |
 | ---------------------- | ---------------------------------- | ------------------------------------------- | -------------------- | --------- |
-| **Header**             | `Header.tsx`                       | App shell brand linking back to the week plan | Inside feature views | Canonical |
+| **Header**             | `Header.tsx`                       | App shell brand and Week plan / Shopping list links | Inside feature views | Canonical |
 | **WeekPlanCellEditor** | `week-plan/WeekPlanCellEditor.tsx` | Inline editable plan cells with linkify     | Outside week plan    | Canonical |
 
 **Router link as button (Canonical):** `cn(buttonVariants({ … }))` + TanStack `Link` — see `WeekPlanToolbar.tsx`, `ArchivedPlansView.tsx`.
@@ -125,6 +125,7 @@ Compact bounded-context map — inspect `convex/*.ts` for full API; do not treat
 | Context       | Responsibility                                                                          | Storage        | Public Convex module | Frontend entry                                     |
 | ------------- | --------------------------------------------------------------------------------------- | -------------- | -------------------- | -------------------------------------------------- |
 | **Week plan** | Scratch-pad grid (weekdays, backlog, weekly rows, custom plan lines); archive lifecycle | `planSections` | `planSections.*`     | `useWeekPlan`, `WeekPlanView`, `ArchivedPlansView` |
+| **Shopping list** | Household buy checklist fed by typing and **Add to list** | `shoppingLists` | `shoppingList.*` | `useShoppingList`, `ShoppingListView` |
 
 See [GLOSSARY.md](../GLOSSARY.md).
 
@@ -158,7 +159,7 @@ See [GLOSSARY.md](../GLOSSARY.md).
 | Root layout         | `src/routes/__root.tsx` | `Header`, `Outlet`                                      |
 | Suspense + skeleton | All route files         | `<Suspense fallback={<FeatureViewSkeleton />}>`     |
 
-**Routes:** `/` (week plan), `/plans/archive`, `/plans/archive/$id`.
+**Routes:** `/` (week plan on desktop, shopping list on a phone), `/plan`, `/shopping`, `/plans/archive`, `/plans/archive/$id`.
 
 **Candidate:** archived detail route fetches inline; other routes fetch in views/hooks. No `beforeLoad`/`loader`/`errorComponent` anywhere.
 

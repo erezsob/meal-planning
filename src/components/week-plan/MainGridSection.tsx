@@ -12,7 +12,9 @@ import {
 	ARCHIVE_PREVIOUS_WEEK_DIALOG,
 	ARCHIVED_PLAN_LABELS,
 } from "@/lib/constants";
+import { grocerySourcesFromMainGrid } from "@/lib/shoppingList";
 import type { WeekPlanCellLocation } from "@/lib/weekPlan";
+import { AddToListButton } from "./AddToListButton";
 import type { MainGridView } from "./mainGridViews";
 import { WeekPlanCardList } from "./WeekPlanCardList";
 import { buildWeekPlanRows, WeekPlanTable } from "./WeekPlanTable";
@@ -67,16 +69,19 @@ export function MainGridSection({
 					</h2>
 					<p className="text-sm text-muted-foreground">{grid.createdAtLabel}</p>
 				</div>
-				{onArchive ? (
-					<Button
-						type="button"
-						variant="outline"
-						size="sm"
-						onClick={() => setArchiveOpen(true)}
-					>
-						{ARCHIVED_PLAN_LABELS.archive}
-					</Button>
-				) : null}
+				<div className="flex flex-wrap items-center gap-2">
+					<AddToListButton sources={grocerySourcesFromMainGrid(grid.content)} />
+					{onArchive ? (
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => setArchiveOpen(true)}
+						>
+							{ARCHIVED_PLAN_LABELS.archive}
+						</Button>
+					) : null}
+				</div>
 			</div>
 
 			<div className="hidden md:block">

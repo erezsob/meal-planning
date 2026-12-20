@@ -39,9 +39,9 @@ See [GLOSSARY.md](../GLOSSARY.md) for domain terminology.
 | Near future             | Markdown editor for `[label](url)` (hide long URLs)            |
 | Desktop layout          | 3-column table (Date \| Dish \| Grocery List)                  |
 | Mobile layout           | Stacked card per week plan line                                |
-| Home (`/`)              | Week plan grid replaces the old dashboard                      |
+| Home (`/`)              | Week plan on desktop; shopping list on a phone                  |
 | Calendar implementation | Removed from the active codebase                               |
-| Log / History / Library / Shopping | Removed from the active codebase                         |
+| Shopping list | Separate household checklist; Add to list copies grocery text |
 
 ---
 
@@ -146,7 +146,7 @@ Delete legacy calendar/dashboard files and keep only components required by the 
 
 - Week header / prev-next navigation
 - Library picker in dish cells
-- Derived `/shopping` from grid content
+- Live linking between a shopping item and a week-plan grocery field
 - Leftovers, meal slots, status on the grid
 - Markdown editor
 - Multi-week plan history

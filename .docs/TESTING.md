@@ -159,11 +159,14 @@ pnpm test:coverage
 # Run tests with Vitest UI (optional)
 pnpm test:ui
 
-# Browser smoke. Spec: e2e/app-smoke.spec.ts
+# Browser smoke. Specs: e2e/app-smoke.spec.ts and e2e/shopping-list.spec.ts
 # Reuses pnpm dev on port 3213 when that server is already running.
 # Wipes that dev deployment first (plan sections).
 # Keep edge cases in Vitest.
 pnpm test:e2e
+
+# Playwright UI. Same setup as pnpm test:e2e: local Convex on port 3210, then a wipe.
+pnpm test:e2e:ui
 ```
 
 ## Coverage
