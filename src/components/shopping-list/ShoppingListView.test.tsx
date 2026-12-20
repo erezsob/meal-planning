@@ -450,4 +450,53 @@ describe("ShoppingListView", () => {
 			}),
 		});
 	});
+
+	it("on a phone opens an item for editing", async () => {
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: query.includes("max-width"),
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+		renderView();
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		fireEvent.change(screen.getByLabelText("Add item"), {
+			target: { value: "milk" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		await screen.findByRole("button", { name: "milk" });
+		await waitForAdds(1);
+
+		const name = screen.getByRole("button", { name: "milk" });
+		fireEvent.pointerDown(name, { clientX: 40, pointerId: 1 });
+		fireEvent.pointerUp(name, { clientX: 40, pointerId: 1 });
+		fireEvent.click(name);
+		const editor = await screen.findByLabelText("Edit milk");
+		fireEvent.change(editor, { target: { value: "oat milk" } });
+		fireEvent.keyDown(editor, { key: "Enter" });
+		await waitFor(() => {
+			expect(screen.getByText("oat milk")).toBeInTheDocument();
+		});
+
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: false,
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+	});
 });

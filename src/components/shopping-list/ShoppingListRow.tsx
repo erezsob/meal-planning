@@ -123,15 +123,21 @@ export function ShoppingListRow({
 					}
 					startX.current = event.clientX;
 					swiped.current = false;
-					event.currentTarget.setPointerCapture(event.pointerId);
 				}}
 				onPointerMove={(event) => {
 					if (startX.current === null) {
 						return;
 					}
 					const nextOffset = event.clientX - startX.current;
-					if (Math.abs(nextOffset) > SHOPPING_SWIPE_START_PX) {
+					if (
+						!swiped.current &&
+						Math.abs(nextOffset) <= SHOPPING_SWIPE_START_PX
+					) {
+						return;
+					}
+					if (!swiped.current) {
 						swiped.current = true;
+						event.currentTarget.setPointerCapture(event.pointerId);
 					}
 					setOffsetX(nextOffset);
 				}}

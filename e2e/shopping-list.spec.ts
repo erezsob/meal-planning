@@ -201,3 +201,34 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		page.getByRole("button", { name: "eggs x 2", exact: true }),
 	).toBeVisible();
 });
+
+test("edits an item on a phone-sized screen", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto("/shopping");
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Shopping list" }),
+	).toBeVisible();
+	await page.waitForFunction(() => {
+		const field = document.querySelector('input[aria-label="Add item"]');
+		return Boolean(
+			field && Object.keys(field).some((key) => key.startsWith("__reactFiber")),
+		);
+	});
+	await page.getByRole("textbox", { name: "Add item" }).fill("oats");
+	await page.getByRole("button", { name: "Add item" }).click();
+	await expect(
+		page.getByRole("button", { name: "oats", exact: true }),
+	).toBeVisible();
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+	await expect(page.getByRole("textbox", { name: "Add item" })).toHaveCount(0);
+	await page.getByRole("button", { name: "oats", exact: true }).click();
+	const editor = page.getByLabel("Edit oats");
+	await expect(editor).toBeVisible();
+	await editor.fill("rolled oats");
+	await editor.press("Enter");
+	await expect(
+		page.getByRole("button", { name: "rolled oats", exact: true }),
+	).toBeVisible();
+});
