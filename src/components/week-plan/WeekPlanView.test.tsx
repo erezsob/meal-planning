@@ -121,6 +121,11 @@ vi.mock("convex/_generated/api", () => ({
 		shoppingList: {
 			get: "shoppingList:get",
 			addTexts: "shoppingList:addTexts",
+			setChecked: "shoppingList:setChecked",
+			editItem: "shoppingList:editItem",
+			deleteItem: "shoppingList:deleteItem",
+			bumpCount: "shoppingList:bumpCount",
+			reorder: "shoppingList:reorder",
 		},
 	},
 }));

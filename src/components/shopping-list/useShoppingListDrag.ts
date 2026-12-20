@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	moveShoppingItem,
 	reorderShoppingSection,
+	shoppingListsEqual,
 	type ShoppingItem,
 } from "@/lib/shoppingList";
 import {
@@ -174,10 +175,7 @@ export function useShoppingListDrag({
 	}, [draggingId]);
 
 	useEffect(() => {
-		if (
-			previewItems &&
-			JSON.stringify(previewItems) === JSON.stringify(items)
-		) {
+		if (previewItems && shoppingListsEqual(previewItems, items)) {
 			setPreviewItems(null);
 		}
 	}, [items, previewItems]);
