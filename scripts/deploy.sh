@@ -14,33 +14,39 @@ if [[ ! -f .env.production ]]; then
 	exit 1
 fi
 
+frontend_convex_url="$(
+	grep -E '^VITE_CONVEX_URL=' .env.production | tail -n 1 | cut -d '=' -f 2- | tr -d '"' | tr -d "'"
+)"
+
+if [[ -z "${frontend_convex_url}" ]]; then
+	echo "ERROR: .env.production is missing VITE_CONVEX_URL."
+	exit 1
+fi
+
 echo "==> Building frontend..."
 pnpm build
 
-echo "==> Deploying Convex and Cloudflare Workers in parallel..."
+echo "==> Deploying Convex..."
+convex_log="$(mktemp)"
+trap 'rm -f "$convex_log"' EXIT
 
-status=0
-
-pnpm exec convex deploy --yes &
-convex_pid=$!
-
-pnpm run deploy &
-wrangler_pid=$!
-
-if ! wait "$convex_pid"; then
+if ! pnpm exec convex deploy --yes 2>&1 | tee "$convex_log"; then
 	echo "ERROR: Convex deploy failed."
-	status=1
+	exit 1
 fi
 
-if ! wait "$wrangler_pid"; then
+echo "==> Checking Convex deploy target matches VITE_CONVEX_URL..."
+if ! pnpm check:convex-deploy-url "$convex_log" "$frontend_convex_url"; then
+	echo "ERROR: Convex deploy target does not match the frontend Convex URL."
+	exit 1
+fi
+
+echo "==> Deploying Cloudflare Workers..."
+if ! pnpm run deploy; then
 	echo "ERROR: Cloudflare deploy failed."
-	status=1
-fi
-
-if [[ "$status" -ne 0 ]]; then
-	exit "$status"
+	exit 1
 fi
 
 echo "==> Deploy complete."
 echo "    Frontend: https://plan.sick-meals.workers.dev"
-echo "    Convex:   see .env.production (VITE_CONVEX_URL)"
+echo "    Convex:   ${frontend_convex_url}"

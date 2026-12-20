@@ -32,11 +32,11 @@ This runs, in order:
 
 1. **Pre-deploy checks** — Vite+ check, TypeScript, Knip (`pnpm check:full`)
 2. **Frontend build** — `pnpm build` (loads `.env.production`)
-3. **Parallel deploy** — Convex and Cloudflare Workers at the same time
-   - `convex deploy --yes` — schema and server functions (skips prod confirmation prompt)
-   - `wrangler deploy` — Workers frontend
+3. **Convex deploy** — `convex deploy --yes` pushes schema and server functions (skips the prod confirmation prompt)
+4. **Deploy target check** — fails unless the Convex CLI deployed to the same URL as `VITE_CONVEX_URL`
+5. **Frontend deploy** — `wrangler deploy` publishes the Workers frontend
 
-Both deploy steps must succeed; if either fails, the script exits with an error.
+The frontend is published only after Convex lands on the URL the build uses. A mismatched `CONVEX_DEPLOY_KEY` fails the deploy instead of shipping a client that calls functions the production backend does not have.
 
 ### Continuous deployment (GitHub Actions)
 
@@ -47,7 +47,7 @@ Configure these **repository secrets** (and optional `production` environment):
 | Secret | Purpose |
 | ------ | ------- |
 | `VITE_CONVEX_URL` | Prod Convex URL written to `.env.production` for the Vite build |
-| `CONVEX_DEPLOY_KEY` | Convex CLI deploy from CI ([Convex docs](https://docs.convex.dev/production/hosting)) |
+| `CONVEX_DEPLOY_KEY` | Production deploy key for that same Convex deployment. A development or preview key deploys functions to the wrong backend. Create it on the production deployment in the Convex dashboard with the `deployment:deploy` permission. |
 | `CLOUDFLARE_API_TOKEN` | `wrangler deploy` |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account for Workers |
 

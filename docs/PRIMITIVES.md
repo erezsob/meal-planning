@@ -209,7 +209,7 @@ See [GLOSSARY.md](../GLOSSARY.md).
 
 ### Build & deploy (Boundary)
 
-Vite + TanStack Start; Cloudflare Workers SSR (`wrangler.jsonc`). React Compiler via babel plugin.
+Vite + TanStack Start; Cloudflare Workers SSR (`wrangler.jsonc`). React Compiler via babel plugin. Production deploy (`scripts/deploy.sh`) publishes the frontend only after Convex lands on the same URL as `VITE_CONVEX_URL`.
 
 ---
 
