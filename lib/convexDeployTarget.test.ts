@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+	checkConvexDeployKey,
 	checkConvexDeployTarget,
 	deployedConvexUrl,
+	deploymentNameFromConvexUrl,
 	normalizeConvexUrl,
 } from "./convexDeployTarget";
 
@@ -76,6 +78,72 @@ describe("checkConvexDeployTarget", () => {
 		expect(result.ok).toBe(false);
 		if (!result.ok) {
 			expect(result.error.message).toBe("VITE_CONVEX_URL is missing.");
+		}
+	});
+});
+
+describe("deploymentNameFromConvexUrl", () => {
+	it("reads the deployment name from a Convex Cloud URL", () => {
+		expect(deploymentNameFromConvexUrl(`${PROD_URL}/`)).toEqual({
+			ok: true,
+			value: "upbeat-camel-877",
+		});
+	});
+});
+
+describe("checkConvexDeployKey", () => {
+	const prodKey = "prod:upbeat-camel-877|deploy-secret";
+
+	it("accepts a production key for the frontend Convex deployment", () => {
+		expect(
+			checkConvexDeployKey({
+				deployKey: ` ${prodKey} `,
+				frontendConvexUrl: PROD_URL,
+			}),
+		).toEqual({ ok: true, value: undefined });
+	});
+
+	it("rejects a key with no separator and does not echo the secret", () => {
+		const result = checkConvexDeployKey({
+			deployKey: "prod:upbeat-camel-877",
+			frontendConvexUrl: PROD_URL,
+		});
+
+		expect(result.ok).toBe(false);
+		if (!result.ok) {
+			expect(result.error.message).toBe(
+				'CONVEX_DEPLOY_KEY is missing a "|" separator or secret. A production deploy key looks like prod:<deployment>|<secret>.',
+			);
+			expect(result.error.message).not.toContain("deploy-secret");
+		}
+	});
+
+	it("rejects a development deploy key", () => {
+		const result = checkConvexDeployKey({
+			deployKey: "dev:focused-cobra-381|deploy-secret",
+			frontendConvexUrl: PROD_URL,
+		});
+
+		expect(result.ok).toBe(false);
+		if (!result.ok) {
+			expect(result.error.message).toBe(
+				"CONVEX_DEPLOY_KEY is not a production deployment key. Use a prod:<deployment>|<secret> key for the frontend Convex deployment.",
+			);
+		}
+	});
+
+	it("rejects a production key for a different deployment", () => {
+		const result = checkConvexDeployKey({
+			deployKey: "prod:focused-cobra-381|deploy-secret",
+			frontendConvexUrl: PROD_URL,
+		});
+
+		expect(result.ok).toBe(false);
+		if (!result.ok) {
+			expect(result.error.message).toBe(
+				`CONVEX_DEPLOY_KEY targets focused-cobra-381, but the frontend uses ${PROD_URL}.`,
+			);
+			expect(result.error.message).not.toContain("deploy-secret");
 		}
 	});
 });

@@ -107,6 +107,10 @@ primitives:
       - lib/convexDeployTarget.ts
       - lib/convexDeployTarget.test.ts
       - lib/checkConvexDeployTarget.ts
+      - lib/checkConvexDeployKey.ts
+      - lib/convexPublicFunctions.ts
+      - lib/convexPublicFunctions.test.ts
+      - lib/checkConvexPublicFunctions.ts
       - .github/workflows/ci.yml
 
   # --- Storage (Convex + shared lib) ---
