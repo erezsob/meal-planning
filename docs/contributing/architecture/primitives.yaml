@@ -99,10 +99,15 @@ primitives:
 
   - id: build-deploy
     group: platform
-    description: Vite, TanStack Start, Cloudflare Workers SSR, React Compiler
+    description: Vite, TanStack Start, Cloudflare Workers SSR, React Compiler, production Convex deploy check
     code:
       - vite.config.ts
       - wrangler.jsonc
+      - scripts/deploy.sh
+      - lib/convexDeployTarget.ts
+      - lib/convexDeployTarget.test.ts
+      - lib/checkConvexDeployTarget.ts
+      - .github/workflows/ci.yml
 
   # --- Storage (Convex + shared lib) ---
 
