@@ -105,13 +105,19 @@ export const SHOPPING_LIST_LABELS = {
 export const SHOPPING_INPUT_HISTORY_KEY = "shoppingInput";
 
 /** Horizontal swipe distance that counts as delete or count bump */
-export const SHOPPING_SWIPE_THRESHOLD_PX = 72;
+export const SHOPPING_SWIPE_THRESHOLD_PX = 56;
 
 /** Horizontal movement that counts as a swipe rather than a tap */
-export const SHOPPING_SWIPE_START_PX = 8;
+export const SHOPPING_SWIPE_START_PX = 6;
 
 /** Duration of shopping-list add and check motion */
 export const SHOPPING_ROW_MOTION_MS = 200;
+
+/**
+ * visualViewport shrink, in CSS pixels, that counts as an on-screen keyboard.
+ * Smaller changes come from browser chrome, not the keyboard.
+ */
+export const SHOPPING_KEYBOARD_INSET_OPEN_PX = 120;
 
 /** Scale applied to the shopping row that is following the pointer */
 export const SHOPPING_DRAG_SCALE = 1.02;

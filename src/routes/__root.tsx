@@ -37,7 +37,8 @@ export const Route = createRootRouteWithContext<{
 			},
 			{
 				name: "viewport",
-				content: "width=device-width, initial-scale=1",
+				content:
+					"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
 			},
 			{
 				title: "Sick Meals",
@@ -64,7 +65,7 @@ export const Route = createRootRouteWithContext<{
 
 function RootLayout() {
 	return (
-		<div className="min-h-screen bg-gray-950 text-gray-100">
+		<div className="min-h-dvh bg-gray-950 text-gray-100">
 			<Header />
 			<main className="max-w-7xl mx-auto px-4 py-6">
 				<Outlet />

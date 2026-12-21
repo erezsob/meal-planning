@@ -5,6 +5,7 @@ import {
 	splitShoppingText,
 	type ShoppingItem,
 } from "@/lib/shoppingList";
+import { cn } from "@/lib/utils";
 import { useNarrowScreen } from "../useNarrowScreen";
 import { ShoppingAddItemInput } from "./ShoppingAddItemInput";
 import { ShoppingBoughtSection } from "./ShoppingBoughtSection";
@@ -36,6 +37,7 @@ export function ShoppingListView() {
 	} = useShoppingList();
 	const { phoneInputOpen, openPhoneInput, closePhoneInput } =
 		useShoppingPhoneAdd();
+	const phonePad = narrow && "pb-20";
 	const {
 		leavingIds,
 		enteringIds,
@@ -111,7 +113,7 @@ export function ShoppingListView() {
 	);
 
 	return (
-		<div className="space-y-4 pb-24">
+		<div className={cn("space-y-4", phonePad)}>
 			<h1 className="text-2xl font-bold text-foreground">
 				{SHOPPING_LIST_LABELS.shoppingList}
 			</h1>
@@ -147,6 +149,7 @@ export function ShoppingListView() {
 				<ShoppingPhoneAdd
 					open={phoneInputOpen}
 					onOpen={openPhoneInput}
+					onClose={closePhoneInput}
 					onAdd={addTyped}
 				/>
 			) : null}
