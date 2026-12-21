@@ -13,6 +13,9 @@ const readInset = (): number => {
 	});
 };
 
+const readHeight = (): number =>
+	window.visualViewport?.height ?? window.innerHeight;
+
 const subscribe = (onStoreChange: () => void) => {
 	const viewport = window.visualViewport;
 	window.addEventListener("resize", onStoreChange);
@@ -33,4 +36,12 @@ const getServerSnapshot = () => 0;
  */
 export function useVisualViewportBottomInset(): number {
 	return useSyncExternalStore(subscribe, readInset, getServerSnapshot);
+}
+
+/**
+ * Current keyboard-viewport height. Used to detect a keyboard that shrinks
+ * the layout viewport together with the visual viewport.
+ */
+export function useVisualViewportHeight(): number {
+	return useSyncExternalStore(subscribe, readHeight, getServerSnapshot);
 }

@@ -116,6 +116,8 @@ export const SHOPPING_ROW_MOTION_MS = 200;
 /**
  * visualViewport shrink, in CSS pixels, that counts as an on-screen keyboard.
  * Smaller changes come from browser chrome, not the keyboard.
+ * Compared against both the layout-to-visual gap and the drop from the
+ * closed viewport height, so a layout resize with the keyboard still counts.
  */
 export const SHOPPING_KEYBOARD_INSET_OPEN_PX = 120;
 

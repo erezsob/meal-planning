@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { SHOPPING_INPUT_HISTORY_KEY } from "@/lib/constants";
-import { isKeyboardInsetOpen } from "@/lib/visualViewport";
-import { useVisualViewportBottomInset } from "./useVisualViewportBottomInset";
+import {
+	isKeyboardInsetOpen,
+	visualViewportHeightShrink,
+} from "@/lib/visualViewport";
+import { useVisualViewportHeight } from "./useVisualViewportBottomInset";
 
 /**
  * Phone add input and the history entry that lets Android back close it
  * without leaving the shopping list. The field also closes when the
- * keyboard hides, so it never stays on screen without the keyboard.
+ * keyboard height restores, including when native back hides the keyboard
+ * without a blur, so the input never stays on screen without the keyboard.
  *
  * @returns Whether the input is open, plus open and close actions
  */
@@ -14,8 +18,9 @@ export function useShoppingPhoneAdd() {
 	const [phoneInputOpen, setPhoneInputOpen] = useState(false);
 	const openRef = useRef(false);
 	const keyboardWasOpen = useRef(false);
+	const closedViewportHeight = useRef(0);
 	const closePhoneInputRef = useRef<() => void>(() => undefined);
-	const inset = useVisualViewportBottomInset();
+	const viewportHeight = useVisualViewportHeight();
 
 	const closePhoneInput = () => {
 		if (!openRef.current) {
@@ -34,6 +39,7 @@ export function useShoppingPhoneAdd() {
 	const openPhoneInput = () => {
 		openRef.current = true;
 		keyboardWasOpen.current = false;
+		closedViewportHeight.current = viewportHeight;
 		setPhoneInputOpen(true);
 		window.history.pushState({ [SHOPPING_INPUT_HISTORY_KEY]: true }, "");
 	};
@@ -51,16 +57,20 @@ export function useShoppingPhoneAdd() {
 	useEffect(() => {
 		if (!phoneInputOpen) {
 			keyboardWasOpen.current = false;
+			closedViewportHeight.current = viewportHeight;
 			return;
 		}
-		if (isKeyboardInsetOpen(inset)) {
+		const keyboardOpen = isKeyboardInsetOpen(
+			visualViewportHeightShrink(closedViewportHeight.current, viewportHeight),
+		);
+		if (keyboardOpen) {
 			keyboardWasOpen.current = true;
 			return;
 		}
 		if (keyboardWasOpen.current) {
 			closePhoneInputRef.current();
 		}
-	}, [inset, phoneInputOpen]);
+	}, [viewportHeight, phoneInputOpen]);
 
 	return { phoneInputOpen, openPhoneInput, closePhoneInput };
 }

@@ -502,6 +502,96 @@ describe("ShoppingListView", () => {
 		});
 	});
 
+	it("on a phone closes the add field when the keyboard viewport restores", async () => {
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: query.includes("max-width"),
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+		const listeners = new Set<() => void>();
+		let viewportHeight = 844;
+		const previousInnerHeight = window.innerHeight;
+		Object.defineProperty(window, "innerHeight", {
+			configurable: true,
+			value: 844,
+		});
+		Object.defineProperty(window, "visualViewport", {
+			configurable: true,
+			value: {
+				get height() {
+					return viewportHeight;
+				},
+				offsetTop: 0,
+				addEventListener: (_type: string, listener: () => void) => {
+					listeners.add(listener);
+				},
+				removeEventListener: (_type: string, listener: () => void) => {
+					listeners.delete(listener);
+				},
+			},
+		});
+		renderView();
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		const field = screen.getByRole("textbox", { name: "Add item" });
+		expect(field).toHaveFocus();
+
+		viewportHeight = 500;
+		window.dispatchEvent(new Event("resize"));
+		listeners.forEach((listener) => {
+			listener();
+		});
+		await waitFor(() => {
+			expect(field.parentElement?.parentElement).toHaveStyle({
+				bottom: "344px",
+			});
+		});
+		expect(screen.getByRole("textbox", { name: "Add item" })).toHaveFocus();
+
+		viewportHeight = 844;
+		window.dispatchEvent(new Event("resize"));
+		listeners.forEach((listener) => {
+			listener();
+		});
+		await waitFor(() => {
+			expect(
+				screen.queryByRole("textbox", { name: "Add item" }),
+			).not.toBeInTheDocument();
+		});
+		expect(
+			screen.getByRole("button", { name: "Add item" }),
+		).toBeInTheDocument();
+
+		Object.defineProperty(window, "innerHeight", {
+			configurable: true,
+			value: previousInnerHeight,
+		});
+		Object.defineProperty(window, "visualViewport", {
+			configurable: true,
+			value: undefined,
+		});
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: false,
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+	});
+
 	it("on a phone keeps the add field while adding and hides it on blur", async () => {
 		Object.defineProperty(window, "matchMedia", {
 			writable: true,

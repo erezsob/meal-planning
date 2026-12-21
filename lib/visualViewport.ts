@@ -22,9 +22,27 @@ export function visualViewportBottomInset(box: VisualViewportBox): number {
 }
 
 /**
+ * How far the keyboard viewport has shrunk from the height recorded while
+ * the add field was closed. This still measures a drop when the layout
+ * viewport resizes with the keyboard, which leaves
+ * {@link visualViewportBottomInset} near zero.
+ *
+ * @param closedHeight - Viewport height while the keyboard was closed
+ * @param currentHeight - Current visual viewport or window height
+ * @returns Non-negative shrink in CSS pixels
+ */
+export function visualViewportHeightShrink(
+	closedHeight: number,
+	currentHeight: number,
+): number {
+	return Math.max(0, closedHeight - currentHeight);
+}
+
+/**
  * True when the visual viewport has shrunk enough to mean a keyboard is open.
  *
- * @param insetPx - Bottom inset from {@link visualViewportBottomInset}
+ * @param insetPx - Bottom inset from {@link visualViewportBottomInset} or
+ *   shrink from {@link visualViewportHeightShrink}
  */
 export function isKeyboardInsetOpen(insetPx: number): boolean {
 	return insetPx >= SHOPPING_KEYBOARD_INSET_OPEN_PX;
