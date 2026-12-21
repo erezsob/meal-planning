@@ -74,13 +74,13 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		page.getByRole("button", { name: "milk", exact: true }),
 	).toBeVisible();
 
-	await page.getByLabel("Add item").fill("tea");
+	await page.getByRole("textbox", { name: "Add item" }).fill("tea");
 	await page.getByRole("button", { name: "Add item" }).click();
 	await expect(
 		page.getByRole("button", { name: "tea", exact: true }),
 	).toBeVisible();
 
-	await page.getByLabel("Add item").fill("milk");
+	await page.getByRole("textbox", { name: "Add item" }).fill("milk");
 	await page.getByRole("button", { name: "Add item" }).click();
 	await expect(
 		page.getByRole("button", { name: "milk x 2", exact: true }),
@@ -194,7 +194,7 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 	await boughtControl.click();
 	await expect(page.getByRole("checkbox", { name: "eggs" })).toBeVisible();
 
-	await page.getByLabel("Add item").fill("eggs");
+	await page.getByRole("textbox", { name: "Add item" }).fill("eggs");
 	await page.getByRole("button", { name: "Add item" }).click();
 	await expect(
 		page.getByRole("button", { name: "eggs", exact: true }),
@@ -205,7 +205,7 @@ test("adds, copies grocery text, checks, and reorders", async ({ page }) => {
 		page.getByRole("button", { name: "eggs x 2", exact: true }),
 	).toHaveCount(0);
 
-	await page.getByLabel("Add item").fill("eggs");
+	await page.getByRole("textbox", { name: "Add item" }).fill("eggs");
 	await page.getByRole("button", { name: "Add item" }).click();
 	await expect(
 		page.getByRole("button", { name: "eggs x 2", exact: true }),
@@ -241,4 +241,62 @@ test("edits an item on a phone-sized screen", async ({ page }) => {
 	await expect(
 		page.getByRole("button", { name: "rolled oats", exact: true }),
 	).toBeVisible();
+});
+
+test("adds items on a phone and closes the field when it blurs", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/shopping");
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Shopping list" }),
+	).toBeVisible();
+	await page.waitForFunction(() => {
+		const plus = document.querySelector('button[aria-label="Add item"]');
+		return Boolean(
+			plus && Object.keys(plus).some((key) => key.startsWith("__reactFiber")),
+		);
+	});
+
+	const plus = page.getByRole("button", { name: "Add item" });
+	await expect(plus).toBeVisible();
+	const plusBox = await plus.boundingBox();
+	expect(plusBox && plusBox.width >= 44 && plusBox.height >= 44).toBeTruthy();
+	expect(plusBox && plusBox.x < 40).toBeTruthy();
+	expect(plusBox && plusBox.y > 700).toBeTruthy();
+
+	await plus.click();
+	const field = page.getByRole("textbox", { name: "Add item" });
+	await expect(field).toBeVisible();
+	await expect(field).toBeFocused();
+	await expect(page.getByRole("button", { name: "Add item" })).toHaveText("");
+
+	await field.fill("basil");
+	await page.getByRole("button", { name: "Add item" }).click();
+	await expect(
+		page.getByRole("button", { name: "basil", exact: true }),
+	).toBeVisible();
+	await expect(field).toBeVisible();
+	await expect(field).toBeFocused();
+
+	await page.getByRole("heading", { name: "Shopping list" }).click();
+	await expect(page.getByRole("textbox", { name: "Add item" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+
+	const basil = page.getByRole("button", { name: "basil", exact: true });
+	const basilBox = await basil.boundingBox();
+	expect(basilBox).toBeTruthy();
+	if (basilBox) {
+		const startX = basilBox.x + basilBox.width / 2;
+		const startY = basilBox.y + basilBox.height / 2;
+		await page.mouse.move(startX, startY);
+		await page.mouse.down();
+		await page.mouse.move(startX - 80, startY, { steps: 8 });
+		const during = await basil.boundingBox();
+		expect(during && during.x < basilBox.x - 20).toBeTruthy();
+		await page.mouse.up();
+	}
+	await expect(
+		page.getByRole("button", { name: "basil", exact: true }),
+	).toHaveCount(0);
 });

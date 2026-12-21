@@ -169,13 +169,15 @@ describe("ShoppingListView", () => {
 		expect(
 			screen.getByRole("heading", { name: "Shopping list" }),
 		).toBeInTheDocument();
-		expect(screen.getByLabelText("Add item")).toBeInTheDocument();
+		expect(
+			screen.getByRole("textbox", { name: "Add item" }),
+		).toBeInTheDocument();
 		expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
 	});
 
 	it("adds, splits, and counts identical names", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "eggs, milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -185,7 +187,7 @@ describe("ShoppingListView", () => {
 		});
 		expect(screen.getByText("milk")).toBeInTheDocument();
 
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk x 2" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -197,14 +199,14 @@ describe("ShoppingListView", () => {
 
 	it("merges milk added twice into one counted row", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
 		await screen.findByRole("checkbox", { name: "milk" });
 		await waitForAdds(1);
 
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -219,7 +221,7 @@ describe("ShoppingListView", () => {
 
 	it("keeps a comma between digits and ignores the word and", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "1,5 kg flour, salt and pepper" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -232,7 +234,7 @@ describe("ShoppingListView", () => {
 
 	it("checks, unchecks, edits, and deletes one item", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk x 2" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -279,7 +281,7 @@ describe("ShoppingListView", () => {
 
 	it("merges an edit that matches another item", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk, eggs" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -300,7 +302,7 @@ describe("ShoppingListView", () => {
 
 	it("reorders items from the drag handle", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "tea, dish soap" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -321,7 +323,7 @@ describe("ShoppingListView", () => {
 
 	it("returns a checked identical item unchecked at the top as one", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "eggs, tea" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -332,7 +334,7 @@ describe("ShoppingListView", () => {
 			expect(screen.getByText("Bought (1)")).toBeInTheDocument();
 		});
 
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "Eggs" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -348,7 +350,7 @@ describe("ShoppingListView", () => {
 			.map((item) => item.textContent);
 		expect(labels[0]).toContain("eggs");
 
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "eggs" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -360,7 +362,7 @@ describe("ShoppingListView", () => {
 	it("shows an error when a save fails", async () => {
 		mockAddTexts.mockRejectedValue(new Error("Network error"));
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -370,7 +372,7 @@ describe("ShoppingListView", () => {
 
 	it("shows bought items in an accordion below the Bought control", async () => {
 		renderView();
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "tea, milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -415,7 +417,7 @@ describe("ShoppingListView", () => {
 			screen.queryByRole("textbox", { name: "Add item" }),
 		).not.toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -467,7 +469,7 @@ describe("ShoppingListView", () => {
 		});
 		renderView();
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
-		fireEvent.change(screen.getByLabelText("Add item"), {
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
 			target: { value: "milk" },
 		});
 		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
@@ -483,6 +485,103 @@ describe("ShoppingListView", () => {
 		fireEvent.keyDown(editor, { key: "Enter" });
 		await waitFor(() => {
 			expect(screen.getByText("oat milk")).toBeInTheDocument();
+		});
+
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: false,
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+	});
+
+	it("on a phone keeps the add field while adding and hides it on blur", async () => {
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: query.includes("max-width"),
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+		renderView();
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		const field = screen.getByRole("textbox", { name: "Add item" });
+		expect(field).toHaveFocus();
+		expect(
+			screen.getByRole("button", { name: "Add item" }),
+		).not.toHaveTextContent("Add item");
+
+		fireEvent.change(field, { target: { value: "milk" } });
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		await screen.findByRole("checkbox", { name: "milk" });
+		await waitForAdds(1);
+		expect(screen.getByRole("textbox", { name: "Add item" })).toHaveFocus();
+
+		fireEvent.blur(screen.getByRole("textbox", { name: "Add item" }));
+		expect(
+			screen.queryByRole("textbox", { name: "Add item" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Add item" }),
+		).toBeInTheDocument();
+
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: false,
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+	});
+
+	it("on a phone swipes an item to delete it", async () => {
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: (query: string) => ({
+				matches: query.includes("max-width"),
+				media: query,
+				onchange: null,
+				addEventListener: () => undefined,
+				removeEventListener: () => undefined,
+				addListener: () => undefined,
+				removeListener: () => undefined,
+				dispatchEvent: () => false,
+			}),
+		});
+		renderView();
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		fireEvent.change(screen.getByRole("textbox", { name: "Add item" }), {
+			target: { value: "milk" },
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Add item" }));
+		const name = await screen.findByRole("button", { name: "milk" });
+		await waitForAdds(1);
+
+		fireEvent.pointerDown(name, { clientX: 180, pointerId: 1 });
+		fireEvent.pointerMove(name, { clientX: 100, pointerId: 1 });
+		fireEvent.pointerUp(name, { clientX: 100, pointerId: 1 });
+
+		await waitFor(() => {
+			expect(screen.queryByRole("button", { name: "milk" })).toBeNull();
 		});
 
 		Object.defineProperty(window, "matchMedia", {

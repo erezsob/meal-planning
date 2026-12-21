@@ -57,8 +57,10 @@ export function ShoppingListRow({
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(display);
 	const [offsetX, setOffsetX] = useState(0);
+	const [swiping, setSwiping] = useState(false);
 	const startX = useRef<number | null>(null);
 	const swiped = useRef(false);
+	const offsetXRef = useRef(0);
 	const setRowNode = (node: HTMLLIElement | null) => {
 		onRowNode(item.id, node);
 	};
@@ -106,8 +108,11 @@ export function ShoppingListRow({
 		>
 			<div
 				className={cn(
-					"flex items-center gap-2 bg-card px-2 py-2 transition-transform duration-200",
-					narrow && "touch-pan-y",
+					"flex items-center gap-2 bg-card px-2 py-2",
+					!swiping &&
+						"transition-transform duration-150 motion-reduce:transition-none",
+					swiping && "touch-none will-change-transform select-none",
+					narrow && !swiping && "touch-pan-y",
 					isDragging && "opacity-90",
 				)}
 				style={{ transform: `translateX(${offsetX}px)` }}
@@ -123,6 +128,7 @@ export function ShoppingListRow({
 					}
 					startX.current = event.clientX;
 					swiped.current = false;
+					offsetXRef.current = 0;
 				}}
 				onPointerMove={(event) => {
 					if (startX.current === null) {
@@ -137,24 +143,32 @@ export function ShoppingListRow({
 					}
 					if (!swiped.current) {
 						swiped.current = true;
-						event.currentTarget.setPointerCapture(event.pointerId);
+						setSwiping(true);
+						event.currentTarget.setPointerCapture?.(event.pointerId);
 					}
+					event.preventDefault();
+					offsetXRef.current = nextOffset;
 					setOffsetX(nextOffset);
 				}}
 				onPointerUp={() => {
 					if (startX.current === null) {
 						return;
 					}
-					if (offsetX <= -SHOPPING_SWIPE_THRESHOLD_PX) {
+					const releasedOffset = offsetXRef.current;
+					if (releasedOffset <= -SHOPPING_SWIPE_THRESHOLD_PX) {
 						onDelete();
-					} else if (offsetX >= SHOPPING_SWIPE_THRESHOLD_PX) {
+					} else if (releasedOffset >= SHOPPING_SWIPE_THRESHOLD_PX) {
 						onBumpCount();
 					}
 					startX.current = null;
+					offsetXRef.current = 0;
+					setSwiping(false);
 					setOffsetX(0);
 				}}
 				onPointerCancel={() => {
 					startX.current = null;
+					offsetXRef.current = 0;
+					setSwiping(false);
 					setOffsetX(0);
 				}}
 			>
@@ -197,6 +211,12 @@ export function ShoppingListRow({
 						value={draft}
 						autoFocus
 						onChange={(event) => setDraft(event.target.value)}
+						onFocus={(event) => {
+							event.currentTarget.scrollIntoView?.({
+								block: "center",
+								inline: "nearest",
+							});
+						}}
 						onBlur={confirmEdit}
 						onKeyDown={(event) => {
 							if (event.key === "Enter") {
