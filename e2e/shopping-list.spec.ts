@@ -261,8 +261,11 @@ test("adds items on a phone and closes the field when it blurs", async ({
 	const plus = page.getByRole("button", { name: "Add item" });
 	await expect(plus).toBeVisible();
 	const plusBox = await plus.boundingBox();
+	const viewport = page.viewportSize();
 	expect(plusBox && plusBox.width >= 44 && plusBox.height >= 44).toBeTruthy();
-	expect(plusBox && plusBox.x < 40).toBeTruthy();
+	expect(
+		plusBox && viewport && viewport.width - (plusBox.x + plusBox.width) < 40,
+	).toBeTruthy();
 	expect(plusBox && plusBox.y > 700).toBeTruthy();
 
 	await plus.click();
@@ -270,6 +273,41 @@ test("adds items on a phone and closes the field when it blurs", async ({
 	await expect(field).toBeVisible();
 	await expect(field).toBeFocused();
 	await expect(page.getByRole("button", { name: "Add item" })).toHaveText("");
+
+	await page.evaluate(() => {
+		const keyboardViewport = window.visualViewport;
+		if (!keyboardViewport) {
+			throw new Error("visualViewport missing");
+		}
+		const closedHeight = keyboardViewport.height;
+		Object.defineProperty(keyboardViewport, "height", {
+			configurable: true,
+			get: () => closedHeight - 300,
+		});
+		keyboardViewport.dispatchEvent(new Event("resize"));
+		window.dispatchEvent(new Event("resize"));
+	});
+	await expect(field).toBeVisible();
+	await expect(field).toBeFocused();
+	await expect(
+		field.locator("xpath=ancestor::div[contains(@class,'fixed')]"),
+	).not.toHaveCSS("bottom", "0px");
+
+	await page.evaluate(() => {
+		const keyboardViewport = window.visualViewport;
+		if (!keyboardViewport) {
+			throw new Error("visualViewport missing");
+		}
+		Reflect.deleteProperty(keyboardViewport, "height");
+		keyboardViewport.dispatchEvent(new Event("resize"));
+		window.dispatchEvent(new Event("resize"));
+	});
+	await expect(page.getByRole("textbox", { name: "Add item" })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+
+	await plus.click();
+	await expect(field).toBeVisible();
+	await expect(field).toBeFocused();
 
 	await field.fill("basil");
 	await page.getByRole("button", { name: "Add item" }).click();

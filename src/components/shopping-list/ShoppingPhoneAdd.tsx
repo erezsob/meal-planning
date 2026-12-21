@@ -27,7 +27,7 @@ export function ShoppingPhoneAdd({
 			<Button
 				type="button"
 				size="icon-lg"
-				className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 size-14 rounded-full [&_svg]:size-7"
+				className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[100000] size-14 rounded-full [&_svg]:size-7"
 				aria-label={SHOPPING_LIST_LABELS.addItem}
 				onClick={onOpen}
 			>
